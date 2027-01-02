@@ -99,6 +99,12 @@ class DrivePowerManager:
             except Exception as exc:
                 log.debug("HDD watchdog tick error: %s", exc)
 
+    def touch_activity(self) -> None:
+        """Refresh the HDD idle timer during active streaming or downloads."""
+        with self._lock:
+            self._last_activity_mono = time.monotonic()
+            self._last_activity_iso = datetime.now().isoformat(timespec="seconds")
+
     def get_status(self, *, probe: bool = False) -> dict[str, Any]:
         """Return drive power & storage status.
 
@@ -124,12 +130,24 @@ class DrivePowerManager:
                 if self._power_state == "active" and self._last_activity_mono > 0
                 else None
             )
+            idle_remaining_seconds = (
+                max(0, cfg.disk_idle_sleep_minutes * 60 - idle_seconds)
+                if (
+                    self._power_state == "active"
+                    and cfg.disk_auto_sleep
+                    and self._active_ops == 0
+                    and idle_seconds is not None
+                )
+                else None
+            )
             state_snapshot = {
                 "power_state": self._power_state,
                 "active_ops": self._active_ops,
                 "auto_sleep": cfg.disk_auto_sleep,
                 "idle_sleep_minutes": cfg.disk_idle_sleep_minutes,
+                "sleep_after_sync": cfg.sleep_after_sync,
                 "idle_seconds": idle_seconds,
+                "idle_remaining_seconds": idle_remaining_seconds,
                 "last_activity_at": self._last_activity_iso,
                 "last_sleep_at": self._last_sleep_iso,
                 "volume_uuid": cfg.disk_volume_uuid,
@@ -142,7 +160,7 @@ class DrivePowerManager:
                     "free_gb": 0.0,
                     "total_gb": 0.0,
                     "ready": False,
-                    "message": "硬盘当前处于省电惰性状态（未唤醒探测，点击“唤醒/检测硬盘”以访问）",
+                    "message": "硬盘当前处于省电惰性状态（未唤醒探测，点击“唤醒硬盘”以访问）",
                 },
             }
         return state_snapshot
@@ -157,7 +175,7 @@ class DrivePowerManager:
             if not target_id:
                 raise StorageError(
                     f"移动硬盘 {vol_root} 当前未挂载，且尚未记录 Volume UUID。"
-                    "请先在 macOS 挂载一次硬盘并点击“唤醒/检测硬盘”自动记录 UUID。"
+                    "请先在 macOS 挂载一次硬盘并点击“唤醒硬盘”自动记录 UUID。"
                 )
             log.info("Waking external HDD via diskutil mount %s", target_id)
             proc = subprocess.run(
@@ -237,8 +255,24 @@ class DrivePowerManager:
         """Wake HDD, hold an active-op lock during I/O, and refresh idle timer on exit."""
         with self._lock:
             self._active_ops += 1
+            need_full_wake = (
+                self._power_state != "active"
+                or self._cached_health is None
+                or not self._cached_health.ready
+            )
+            cached = self._cached_health
+
         try:
-            health = self.wake()
+            if need_full_wake:
+                health = self.wake()
+            else:
+                cfg = self.config_store.load()
+                target = Path(cfg.target_dir).expanduser()
+                if not target.exists():
+                    health = self.wake()
+                else:
+                    health = cached  # type: ignore[assignment]
+                    self.touch_activity()
             if not health.ready:
                 raise StorageError(health.message)
             yield health

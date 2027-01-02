@@ -158,16 +158,208 @@ class SyncEngine:
         mode_label = "模拟运行 (Dry-Run)" if dry_run else "同步并按7天策略释放空间"
         self._emit_log(f"开始任务：{mode_label}")
 
-        # 1. Wake & verify external USB drive before touching Wi-Fi
-        try:
-            health = self.drive_power.wake()
-        except StorageError as exc:
-            health = None
-            err_msg = str(exc)
-        else:
-            err_msg = health.message if not health.ready else ""
+        final_state = "completed"
+        error_message = ""
 
-        if health is None or not health.ready:
+        # 1. Hold active_session() throughout the entire sync so watchdog cannot unmount mid-sync
+        try:
+            with self.drive_power.active_session() as health:
+                self._emit_log(f"外接硬盘检查通过：{health.message}")
+                state_store = StateStore(config.effective_db_path())
+                run_id = state_store.create_run("dry_run" if dry_run else "sync")
+                self._update_status(run_id=run_id)
+
+                target_dir = Path(config.target_dir).expanduser()
+                today = self._today_fn()
+                cutoff_date = today - timedelta(days=config.retention_days)
+                self._emit_log(
+                    f"保留策略：相机保留最近 {config.retention_days} 天（拍摄日期 > {cutoff_date.isoformat()}），"
+                    f"早于或等于 {cutoff_date.isoformat()} 且已校验落盘的文件将从相机释放"
+                )
+
+                try:
+                    with prevent_sleep():
+                        self._update_status(phase="wifi_switching")
+                        with camera_wifi_session(config, emit=self._emit_log):
+                            self._update_status(phase="listing")
+                            with GoUltraClient(
+                                host=config.camera_host,
+                                port=config.camera_tcp_port,
+                            ) as cam:
+                                all_uris = cam.list_files()
+                                if not config.backup_lrv:
+                                    uris = [u for u in all_uris if not is_lrv_uri(u)]
+                                else:
+                                    uris = all_uris
+
+                                self._emit_log(
+                                    f"相机文件扫描完成：共 {len(all_uris)} 个文件，本次处理 {len(uris)} 个"
+                                    f"（含 LRV: {'是' if config.backup_lrv else '否'}）"
+                                )
+                                self._update_status(files_total=len(uris), phase="downloading")
+
+                                verified_items: list[tuple[str, Path, int, date]] = []
+
+                                for idx, uri in enumerate(uris, start=1):
+                                    if self._cancel_event.is_set():
+                                        raise TransferCancelled("用户已取消同步")
+
+                                    filename = Path(uri).name
+                                    self._update_status(
+                                        current_file=filename,
+                                        current_file_done=0,
+                                        current_file_total=0,
+                                        speed_bps=0.0,
+                                    )
+
+                                    info = probe_remote_file(
+                                        config.camera_host, config.camera_http_port, uri
+                                    )
+                                    cap_date = extract_capture_date(filename, info.last_modified)
+                                    dest_path = build_destination_path(target_dir, uri, cap_date)
+
+                                    # Check if already backed up with matching size
+                                    if dest_path.is_file() and info.size_bytes > 0 and dest_path.stat().st_size == info.size_bytes:
+                                        state_store.upsert_backed_up_file(
+                                            uri=uri,
+                                            filename=filename,
+                                            local_path=str(dest_path),
+                                            size_bytes=info.size_bytes,
+                                            sha256="",
+                                            capture_date=cap_date,
+                                            is_lrv=is_lrv_uri(uri),
+                                        )
+                                        verified_items.append((uri, dest_path, info.size_bytes, cap_date))
+                                        with self._lock:
+                                            self._status.files_skipped += 1
+                                            self._status.files_processed = idx
+                                        self._emit_log(f"[{idx}/{len(uris)}] 已备份跳过：{filename}")
+                                        self.drive_power.touch_activity()
+                                        continue
+
+                                    if dry_run:
+                                        self._emit_log(
+                                            f"[{idx}/{len(uris)}] [模拟] 将下载：{filename} ({_fmt_bytes(max(0, info.size_bytes))}) -> {dest_path}"
+                                        )
+                                        with self._lock:
+                                            self._status.files_processed = idx
+                                        continue
+
+                                    self._emit_log(
+                                        f"[{idx}/{len(uris)}] 正在下载：{filename} ({_fmt_bytes(max(0, info.size_bytes))})..."
+                                    )
+
+                                    last_touch = [0.0]
+
+                                    def _progress(done: int, total: int, speed: float) -> None:
+                                        self._update_status(
+                                            current_file_done=done,
+                                            current_file_total=total,
+                                            speed_bps=speed,
+                                        )
+                                        now_m = time.monotonic()
+                                        if now_m - last_touch[0] >= 5.0:
+                                            last_touch[0] = now_m
+                                            self.drive_power.touch_activity()
+
+                                    res = download_file_resumable(
+                                        config.camera_host,
+                                        config.camera_http_port,
+                                        uri,
+                                        dest_path,
+                                        expected_size=info.size_bytes if info.size_bytes > 0 else None,
+                                        verify_ffprobe=config.verify_with_ffprobe,
+                                        cancel_event=self._cancel_event,
+                                        on_progress=_progress,
+                                    )
+
+                                    state_store.upsert_backed_up_file(
+                                        uri=uri,
+                                        filename=filename,
+                                        local_path=str(dest_path),
+                                        size_bytes=res.size_bytes,
+                                        sha256=res.sha256,
+                                        capture_date=cap_date,
+                                        is_lrv=is_lrv_uri(uri),
+                                    )
+                                    verified_items.append((uri, dest_path, res.size_bytes, cap_date))
+                                    with self._lock:
+                                        self._status.files_downloaded += 1
+                                        self._status.bytes_downloaded += res.size_bytes
+                                        self._status.files_processed = idx
+                                    resume_note = (
+                                        f"（断点续传自 {_fmt_bytes(res.resumed_from)}）"
+                                        if res.resumed_from > 0
+                                        else ""
+                                    )
+                                    self._emit_log(
+                                        f"[{idx}/{len(uris)}] 已落盘校验：{filename} ({_fmt_bytes(res.size_bytes)}){resume_note}"
+                                    )
+                                    self.drive_power.touch_activity()
+
+                                # 2. Retention-based camera cleanup (strictly verified files older than retention_days)
+                                self._update_status(phase="deleting", current_file="", speed_bps=0.0)
+                                eligible_delete: list[tuple[str, int]] = []
+                                kept_recent = 0
+
+                                for uri, dest_path, expected_bytes, cap_date in verified_items:
+                                    if cap_date > cutoff_date:
+                                        kept_recent += 1
+                                        continue
+                                    # Double-check local disk file before scheduling camera deletion
+                                    if (
+                                        dest_path.is_file()
+                                        and dest_path.stat().st_size == expected_bytes
+                                        and not dest_path.with_name(dest_path.name + ".part").exists()
+                                    ):
+                                        eligible_delete.append((uri, expected_bytes))
+
+                                self._update_status(files_kept_recent=kept_recent)
+
+                                if not config.delete_after_backup:
+                                    self._emit_log(
+                                        f"已关闭自动删除相机文件（符合{config.retention_days}天清理条件的文件有 {len(eligible_delete)} 个）"
+                                    )
+                                elif dry_run:
+                                    self._emit_log(
+                                        f"[模拟] 将从相机释放 {len(eligible_delete)} 个超过 {config.retention_days} 天的已备份文件，"
+                                        f"保留 {kept_recent} 个近期文件"
+                                    )
+                                elif eligible_delete:
+                                    uris_to_del = [u for u, _ in eligible_delete]
+                                    size_map = {u: sz for u, sz in eligible_delete}
+                                    self._emit_log(
+                                        f"正在释放相机空间：删除 {len(uris_to_del)} 个超过 {config.retention_days} 天的已校验文件..."
+                                    )
+                                    deleted, failed = cam.delete_files(uris_to_del)
+                                    freed = 0
+                                    for u in deleted:
+                                        state_store.mark_deleted_from_camera(u)
+                                        freed += size_map.get(u, 0)
+                                    with self._lock:
+                                        self._status.files_deleted = len(deleted)
+                                        self._status.bytes_freed = freed
+                                    self._emit_log(
+                                        f"相机空间释放完成：成功删除 {len(deleted)} 个（释放 {_fmt_bytes(freed)}），"
+                                        f"失败 {len(failed)} 个，保留近期文件 {kept_recent} 个"
+                                    )
+                                else:
+                                    self._emit_log(
+                                        f"暂无超过 {config.retention_days} 天需清理的文件（保留近期文件 {kept_recent} 个）"
+                                    )
+
+                        self._update_status(phase="wifi_restoring")
+                except TransferCancelled as exc:
+                    final_state = "cancelled"
+                    error_message = str(exc)
+                    self._emit_log(f"任务已取消：{exc}")
+                except Exception as exc:
+                    final_state = "failed"
+                    error_message = str(exc)
+                    self._emit_log(f"任务失败：{exc}")
+                    log.exception("Sync run failed")
+        except StorageError as exc:
+            err_msg = str(exc)
             self._emit_log(f"硬盘检查未通过：{err_msg}")
             self._update_status(
                 state="failed",
@@ -178,195 +370,13 @@ class SyncEngine:
             self._notify(config, "Insta360 同步失败", err_msg)
             return
 
-        self._emit_log(f"外接硬盘检查通过：{health.message}")
-        state_store = StateStore(config.effective_db_path())
-        run_id = state_store.create_run("dry_run" if dry_run else "sync")
-        self._update_status(run_id=run_id)
-
-        target_dir = Path(config.target_dir).expanduser()
-        today = self._today_fn()
-        cutoff_date = today - timedelta(days=config.retention_days)
-        self._emit_log(
-            f"保留策略：相机保留最近 {config.retention_days} 天（拍摄日期 > {cutoff_date.isoformat()}），"
-            f"早于或等于 {cutoff_date.isoformat()} 且已校验落盘的文件将从相机释放"
-        )
-
-        final_state = "completed"
-        error_message = ""
-
-        try:
-            with prevent_sleep():
-                self._update_status(phase="wifi_switching")
-                with camera_wifi_session(config, emit=self._emit_log):
-                    self._update_status(phase="listing")
-                    with GoUltraClient(
-                        host=config.camera_host,
-                        port=config.camera_tcp_port,
-                    ) as cam:
-                        all_uris = cam.list_files()
-                        if not config.backup_lrv:
-                            uris = [u for u in all_uris if not is_lrv_uri(u)]
-                        else:
-                            uris = all_uris
-
-                        self._emit_log(
-                            f"相机文件扫描完成：共 {len(all_uris)} 个文件，本次处理 {len(uris)} 个"
-                            f"（含 LRV: {'是' if config.backup_lrv else '否'}）"
-                        )
-                        self._update_status(files_total=len(uris), phase="downloading")
-
-                        verified_items: list[tuple[str, Path, int, date]] = []
-
-                        for idx, uri in enumerate(uris, start=1):
-                            if self._cancel_event.is_set():
-                                raise TransferCancelled("用户已取消同步")
-
-                            filename = Path(uri).name
-                            self._update_status(
-                                current_file=filename,
-                                current_file_done=0,
-                                current_file_total=0,
-                                speed_bps=0.0,
-                            )
-
-                            info = probe_remote_file(
-                                config.camera_host, config.camera_http_port, uri
-                            )
-                            cap_date = extract_capture_date(filename, info.last_modified)
-                            dest_path = build_destination_path(target_dir, uri, cap_date)
-
-                            # Check if already backed up with matching size
-                            if dest_path.is_file() and info.size_bytes > 0 and dest_path.stat().st_size == info.size_bytes:
-                                state_store.upsert_backed_up_file(
-                                    uri=uri,
-                                    filename=filename,
-                                    local_path=str(dest_path),
-                                    size_bytes=info.size_bytes,
-                                    sha256="",
-                                    capture_date=cap_date,
-                                    is_lrv=is_lrv_uri(uri),
-                                )
-                                verified_items.append((uri, dest_path, info.size_bytes, cap_date))
-                                with self._lock:
-                                    self._status.files_skipped += 1
-                                    self._status.files_processed = idx
-                                self._emit_log(f"[{idx}/{len(uris)}] 已备份跳过：{filename}")
-                                continue
-
-                            if dry_run:
-                                self._emit_log(
-                                    f"[{idx}/{len(uris)}] [模拟] 将下载：{filename} ({_fmt_bytes(max(0, info.size_bytes))}) -> {dest_path}"
-                                )
-                                with self._lock:
-                                    self._status.files_processed = idx
-                                continue
-
-                            self._emit_log(
-                                f"[{idx}/{len(uris)}] 正在下载：{filename} ({_fmt_bytes(max(0, info.size_bytes))})..."
-                            )
-
-                            def _progress(done: int, total: int, speed: float) -> None:
-                                self._update_status(
-                                    current_file_done=done,
-                                    current_file_total=total,
-                                    speed_bps=speed,
-                                )
-
-                            res = download_file_resumable(
-                                config.camera_host,
-                                config.camera_http_port,
-                                uri,
-                                dest_path,
-                                expected_size=info.size_bytes if info.size_bytes > 0 else None,
-                                verify_ffprobe=config.verify_with_ffprobe,
-                                cancel_event=self._cancel_event,
-                                on_progress=_progress,
-                            )
-
-                            state_store.upsert_backed_up_file(
-                                uri=uri,
-                                filename=filename,
-                                local_path=str(dest_path),
-                                size_bytes=res.size_bytes,
-                                sha256=res.sha256,
-                                capture_date=cap_date,
-                                is_lrv=is_lrv_uri(uri),
-                            )
-                            verified_items.append((uri, dest_path, res.size_bytes, cap_date))
-                            with self._lock:
-                                self._status.files_downloaded += 1
-                                self._status.bytes_downloaded += res.size_bytes
-                                self._status.files_processed = idx
-                            resume_note = (
-                                f"（断点续传自 {_fmt_bytes(res.resumed_from)}）"
-                                if res.resumed_from > 0
-                                else ""
-                            )
-                            self._emit_log(
-                                f"[{idx}/{len(uris)}] 已落盘校验：{filename} ({_fmt_bytes(res.size_bytes)}){resume_note}"
-                            )
-
-                        # 2. Retention-based camera cleanup (strictly verified files older than retention_days)
-                        self._update_status(phase="deleting", current_file="", speed_bps=0.0)
-                        eligible_delete: list[tuple[str, int]] = []
-                        kept_recent = 0
-
-                        for uri, dest_path, expected_bytes, cap_date in verified_items:
-                            if cap_date > cutoff_date:
-                                kept_recent += 1
-                                continue
-                            # Double-check local disk file before scheduling camera deletion
-                            if (
-                                dest_path.is_file()
-                                and dest_path.stat().st_size == expected_bytes
-                                and not dest_path.with_name(dest_path.name + ".part").exists()
-                            ):
-                                eligible_delete.append((uri, expected_bytes))
-
-                        self._update_status(files_kept_recent=kept_recent)
-
-                        if not config.delete_after_backup:
-                            self._emit_log(
-                                f"已关闭自动删除相机文件（符合7天清理条件的文件有 {len(eligible_delete)} 个）"
-                            )
-                        elif dry_run:
-                            self._emit_log(
-                                f"[模拟] 将从相机释放 {len(eligible_delete)} 个超过 {config.retention_days} 天的已备份文件，"
-                                f"保留 {kept_recent} 个近期文件"
-                            )
-                        elif eligible_delete:
-                            uris_to_del = [u for u, _ in eligible_delete]
-                            size_map = {u: sz for u, sz in eligible_delete}
-                            self._emit_log(
-                                f"正在释放相机空间：删除 {len(uris_to_del)} 个超过 {config.retention_days} 天的已校验文件..."
-                            )
-                            deleted, failed = cam.delete_files(uris_to_del)
-                            freed = 0
-                            for u in deleted:
-                                state_store.mark_deleted_from_camera(u)
-                                freed += size_map.get(u, 0)
-                            with self._lock:
-                                self._status.files_deleted = len(deleted)
-                                self._status.bytes_freed = freed
-                            self._emit_log(
-                                f"相机空间释放完成：成功删除 {len(deleted)} 个（释放 {_fmt_bytes(freed)}），"
-                                f"失败 {len(failed)} 个，保留近期文件 {kept_recent} 个"
-                            )
-                        else:
-                            self._emit_log(
-                                f"暂无超过 {config.retention_days} 天需清理的文件（保留近期文件 {kept_recent} 个）"
-                            )
-
-                self._update_status(phase="wifi_restoring")
-        except TransferCancelled as exc:
-            final_state = "cancelled"
-            error_message = str(exc)
-            self._emit_log(f"任务已取消：{exc}")
-        except Exception as exc:
-            final_state = "failed"
-            error_message = str(exc)
-            self._emit_log(f"任务失败：{exc}")
-            log.exception("Sync run failed")
+        # active_session() has exited cleanly; optionally spin down HDD immediately
+        if final_state == "completed" and config.sleep_after_sync and not dry_run:
+            try:
+                self.drive_power.put_to_sleep()
+                self._emit_log("已按省电策略安全卸载移动硬盘并进入休眠静音状态")
+            except StorageError as exc:
+                self._emit_log(f"提示：同步完成，但自动休眠硬盘失败：{exc}")
 
         finished_at = datetime.now().isoformat(timespec="seconds")
         with self._lock:

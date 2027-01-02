@@ -2,530 +2,1763 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Insta360 GO Ultra 无线备份控制台</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Insta360 GO Ultra — Mac mini 同步与硬盘控制台</title>
+  <meta name="description" content="Insta360 GO Ultra 无线备份、远程移动硬盘管理与老旧硬盘休眠省电控制中枢" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314161B'/%3E%3Crect x='6' y='9' width='20' height='14' rx='4' fill='none' stroke='%23F59E0B' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='3.6' fill='none' stroke='%23F59E0B' stroke-width='2.2'/%3E%3C/svg%3E" />
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --success: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
+      --bg: #0C0D10;
+      --surface: #14161B;
+      --surface-elevated: #181B21;
+      --recessed: #1B1E25;
+      --border: #252832;
+      --border-strong: #323644;
+      --text: #F4F5F7;
+      --text-sec: #9AA0AC;
+      --text-muted: #646A78;
+      --amber: #F59E0B;
+      --amber-hover: #FBBF24;
+      --amber-dim: rgba(245, 158, 11, 0.14);
+      --amber-text: #111214;
+      --emerald: #10B981;
+      --emerald-dim: rgba(16, 185, 129, 0.14);
+      --cyan: #38BDF8;
+      --cyan-dim: rgba(56, 189, 248, 0.13);
+      --danger: #EF4444;
+      --danger-hover: #F87171;
+      --danger-dim: rgba(239, 68, 68, 0.14);
       --radius: 14px;
+      --radius-sm: 9px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --shadow-surface: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px rgba(0, 0, 0, 0.35);
     }
+
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    body { min-height: 100vh; padding-bottom: 40px; }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+
+    /* Top Header & Navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(12, 13, 16, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
     }
-    .container {
-      max-width: 980px;
+    .topbar-inner {
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 20px 16px 48px;
-    }
-    header {
+      padding: 12px 20px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 20px;
+      justify-content: space-between;
+      gap: 16px;
     }
-    h1 {
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #222630 0%, #16181F 100%);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: var(--amber);
+    }
+    .brand-text h1 {
       margin: 0;
-      font-size: 1.45rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
+      font-size: 0.98rem;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .badge {
+    .brand-text .sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 3px;
+    }
+    .nav-tab {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-sec);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 550;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      background: #334155;
+      transition: background 0.16s ease, color 0.16s ease;
+      white-space: nowrap;
+    }
+    .nav-tab:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+    .nav-tab.active {
+      background: var(--recessed);
       color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--border-strong) inset;
     }
-    .badge.ok { background: rgba(34, 197, 94, 0.16); color: #86efac; }
-    .badge.warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
-    .badge.err { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
-    .badge.run { background: rgba(59, 130, 246, 0.22); color: #93c5fd; }
 
-    .banner {
+    .conn-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      color: var(--text-sec);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .dot.ok { background: var(--emerald); }
+    .dot.warn { background: var(--amber); }
+    .dot.cyan { background: var(--cyan); }
+    .dot.err { background: var(--danger); }
+
+    /* Mobile Bottom Tab Bar */
+    .bottom-nav {
       display: none;
-      padding: 12px 16px;
-      border-radius: 10px;
-      margin-bottom: 16px;
-      background: rgba(245, 158, 11, 0.16);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: #fde68a;
-      font-size: 0.92rem;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 35;
+      background: rgba(14, 15, 19, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
     }
-    .banner.show { display: block; }
+    .bottom-tab {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: 500;
+      padding: 6px 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .bottom-tab.active { color: var(--amber); background: var(--amber-dim); }
 
-    .grid {
+    /* Main Container */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 22px 20px 32px;
+    }
+
+    .reconnect-banner {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: var(--amber-dim);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #FDE68A;
+      padding: 12px 15px;
+      border-radius: var(--radius-sm);
+      font-size: 0.87rem;
+      margin-bottom: 18px;
+    }
+    .reconnect-banner.show { display: flex; }
+
+    /* Layout Grid */
+    .grid-2 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
       gap: 16px;
       margin-bottom: 16px;
     }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--card-border);
+    .section-stack { display: flex; flex-direction: column; gap: 16px; }
+
+    /* Surfaces */
+    .panel {
+      background: linear-gradient(180deg, #16181E 0%, #13151A 100%);
+      border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 18px;
-      margin-bottom: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow-surface);
     }
-    .grid .card { margin-bottom: 0; }
-    .card h2 {
-      margin: 0 0 12px;
-      font-size: 1.05rem;
-      font-weight: 600;
+    .panel-head {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
-    }
-    .muted { color: var(--muted); font-size: 0.88rem; }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 14px;
-    }
-    button {
-      cursor: pointer;
-      border: none;
-      border-radius: 10px;
-      padding: 10px 16px;
-      font-size: 0.92rem;
-      font-weight: 600;
-      color: #fff;
-      background: var(--primary);
-      transition: background 0.15s, opacity 0.15s;
-    }
-    button:hover:not(:disabled) { background: var(--primary-hover); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    button.secondary { background: #334155; color: var(--text); }
-    button.secondary:hover:not(:disabled) { background: #475569; }
-    button.danger { background: var(--danger); }
-    button.danger:hover:not(:disabled) { background: #dc2626; }
-
-    .progress-wrap {
-      margin-top: 14px;
-      background: #0f172a;
-      border-radius: 999px;
-      height: 12px;
-      overflow: hidden;
-      border: 1px solid var(--card-border);
-    }
-    .progress-bar {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #3b82f6, #22c55e);
-      transition: width 0.25s ease;
-    }
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      gap: 10px;
-      margin-top: 14px;
-    }
-    .stat-box {
-      background: #0f172a;
-      border: 1px solid var(--card-border);
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
-    .stat-box .label { font-size: 0.78rem; color: var(--muted); }
-    .stat-box .val { font-size: 1.08rem; font-weight: 700; margin-top: 2px; }
-
-    .log-box {
-      background: #0b1120;
-      border: 1px solid var(--card-border);
-      border-radius: 10px;
-      padding: 12px;
-      height: 210px;
-      overflow-y: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.82rem;
-      color: #cbd5e1;
-      white-space: pre-wrap;
-    }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 12px;
+      margin-bottom: 14px;
     }
-    label.field {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-    input[type="text"], input[type="password"], input[type="number"] {
-      width: 100%;
-      padding: 9px 11px;
-      border-radius: 8px;
-      border: 1px solid var(--card-border);
-      background: #0f172a;
-      color: var(--text);
-      font-size: 0.9rem;
-    }
-    .checkbox-row {
+    .panel-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 620;
+      letter-spacing: -0.01em;
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-top: 8px;
-      font-size: 0.9rem;
-      color: var(--text);
+    }
+    .panel-desc {
+      margin: 3px 0 0;
+      font-size: 0.83rem;
+      color: var(--text-sec);
     }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
+    /* Status Chip */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--recessed);
+      border: 1px solid var(--border-strong);
+      color: var(--text-sec);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .chip.emerald { background: var(--emerald-dim); border-color: rgba(16, 185, 129, 0.28); color: #6EE7B7; }
+    .chip.amber { background: var(--amber-dim); border-color: rgba(245, 158, 11, 0.3); color: #FCD34D; }
+    .chip.cyan { background: var(--cyan-dim); border-color: rgba(56, 189, 248, 0.28); color: #7DD3FC; }
+    .chip.danger { background: var(--danger-dim); border-color: rgba(239, 68, 68, 0.3); color: #FCA5A5; }
+
+    /* Buttons */
+    .btn-row { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 9px 15px;
+      font-family: inherit;
       font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+      white-space: nowrap;
     }
-    th, td {
-      text-align: left;
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--card-border);
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-primary { background: var(--amber); color: var(--amber-text); }
+    .btn-primary:hover:not(:disabled) { background: var(--amber-hover); }
+    .btn-secondary { background: var(--recessed); border-color: var(--border-strong); color: var(--text); }
+    .btn-secondary:hover:not(:disabled) { background: #232732; border-color: #3E4354; }
+    .btn-cyan { background: var(--cyan-dim); border-color: rgba(56, 189, 248, 0.3); color: #7DD3FC; }
+    .btn-cyan:hover:not(:disabled) { background: rgba(56, 189, 248, 0.2); }
+    .btn-danger { background: var(--danger-dim); border-color: rgba(239, 68, 68, 0.32); color: #FCA5A5; }
+    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.22); }
+    .btn-sm { padding: 6px 11px; font-size: 0.79rem; border-radius: 7px; }
+    .btn-icon { padding: 7px; border-radius: 8px; }
+
+    /* HDD Capacity & Sleep Telemetry */
+    .hdd-hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 13px 14px;
+      border-radius: 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
     }
-    th { color: var(--muted); font-weight: 600; }
-    .table-wrap { overflow-x: auto; }
+    .hdd-orb {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      background: var(--recessed);
+      border: 1px solid var(--border-strong);
+      color: var(--text-sec);
+    }
+    .hdd-orb.sleeping { background: var(--cyan-dim); border-color: rgba(56, 189, 248, 0.28); color: var(--cyan); }
+    .hdd-orb.active { background: var(--amber-dim); border-color: rgba(245, 158, 11, 0.32); color: var(--amber); }
+    .hdd-meta { min-width: 0; flex: 1; }
+    .hdd-meta .headline { font-size: 0.92rem; font-weight: 600; }
+    .hdd-meta .detail { font-size: 0.79rem; color: var(--text-sec); margin-top: 2px; word-break: break-word; }
+
+    .meter-wrap { margin-bottom: 14px; }
+    .meter-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.77rem;
+      color: var(--text-sec);
+      margin-bottom: 6px;
+    }
+    .meter-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--amber);
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+    .meter-fill.emerald { background: var(--emerald); }
+    .meter-fill.cyan { background: var(--cyan); }
+
+    /* Wi-Fi Strip */
+    .wifi-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      align-items: center;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.82rem;
+      color: var(--text-sec);
+      margin-bottom: 16px;
+    }
+    .wifi-kv { display: inline-flex; align-items: center; gap: 6px; }
+    .wifi-kv strong { color: var(--text); font-weight: 560; }
+
+    /* Telemetry Strip */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      min-width: 0;
+    }
+    .metric .label { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 3px; }
+    .metric .value { font-size: 0.96rem; font-weight: 650; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .metric .subval { font-size: 0.72rem; color: var(--text-sec); margin-top: 1px; }
+
+    /* Console Log */
+    .log-shell {
+      background: #090A0D;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+      height: 220px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.6;
+      color: #B8C0CC;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Inputs & Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 0.8rem; color: var(--text-sec); font-weight: 520; }
+    .field input[type="text"],
+    .field input[type="password"],
+    .field input[type="number"],
+    .search-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 9px 12px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .field input:focus, .search-input:focus { border-color: var(--amber); }
+    .field input:read-only { color: var(--text-muted); cursor: default; }
+    .field .hint { font-size: 0.74rem; color: var(--text-muted); }
+
+    .switch-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .switch-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .switch-title { font-size: 0.87rem; font-weight: 550; color: var(--text); }
+    .switch-desc { font-size: 0.77rem; color: var(--text-muted); margin-top: 2px; }
+    .toggle {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle span {
+      position: absolute;
+      inset: 0;
+      background: #2A2F3A;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.18s ease;
+    }
+    .toggle span::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      background: #D4D8E0;
+      border-radius: 50%;
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+    .toggle input:checked + span { background: var(--amber); }
+    .toggle input:checked + span::before { transform: translateX(18px); background: #111214; }
+
+    /* Remote Drive Explorer */
+    .sleep-gate {
+      text-align: center;
+      padding: 46px 20px;
+      background: var(--bg);
+      border: 1px dashed var(--border-strong);
+      border-radius: 12px;
+    }
+    .sleep-gate .gate-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 14px;
+      border-radius: 16px;
+      background: var(--cyan-dim);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: var(--cyan);
+      display: grid;
+      place-items: center;
+    }
+    .sleep-gate h3 { margin: 0 0 6px; font-size: 1.02rem; }
+    .sleep-gate p { margin: 0 auto 18px; max-width: 420px; font-size: 0.85rem; color: var(--text-sec); }
+
+    .drive-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .breadcrumbs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.84rem;
+    }
+    .crumb {
+      background: transparent;
+      border: none;
+      color: var(--text-sec);
+      cursor: pointer;
+      padding: 4px 7px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.84rem;
+    }
+    .crumb:hover { background: var(--recessed); color: var(--text); }
+    .crumb.current { color: var(--text); font-weight: 600; cursor: default; }
+
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 11px;
+      background: var(--bg);
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 14px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.05);
+    }
+    .dropzone-title { font-size: 0.86rem; font-weight: 560; color: var(--text); }
+    .dropzone-sub { font-size: 0.76rem; color: var(--text-muted); margin-top: 3px; }
+
+    .file-list {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .file-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.12s ease;
+    }
+    .file-row:last-child { border-bottom: none; }
+    .file-row:hover { background: rgba(255, 255, 255, 0.025); }
+    .file-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--recessed);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: var(--text-sec);
+    }
+    .file-icon.dir { color: var(--amber); background: var(--amber-dim); border-color: rgba(245, 158, 11, 0.25); }
+    .file-icon.video { color: #7DD3FC; background: var(--cyan-dim); border-color: rgba(56, 189, 248, 0.22); }
+    .file-icon.photo { color: #6EE7B7; background: var(--emerald-dim); border-color: rgba(16, 185, 129, 0.22); }
+    .file-main { min-width: 0; flex: 1; }
+    .file-name {
+      font-size: 0.87rem;
+      font-weight: 530;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .file-name.clickable { cursor: pointer; }
+    .file-name.clickable:hover { color: var(--amber); }
+    .file-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 1px; }
+    .file-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; min-width: 620px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); background: #101217; font-weight: 600; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+
+    /* Pairing IP Cards */
+    .ip-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .ip-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(5, 6, 8, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .modal-card.wide { max-width: 820px; }
+    .modal-card h3 { margin: 0 0 6px; font-size: 1.04rem; }
+    .modal-card p { margin: 0 0 16px; font-size: 0.86rem; color: var(--text-sec); }
+    .modal-media {
+      width: 100%;
+      max-height: 62vh;
+      border-radius: 10px;
+      background: #000;
+      display: block;
+      margin: 12px 0;
+      object-fit: contain;
+    }
+
+    /* Toast */
+    .toast-host {
+      position: fixed;
+      bottom: 22px;
+      right: 18px;
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: #1E212B;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.84rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      animation: toastIn 0.2s ease;
+    }
+    .toast.ok { border-color: rgba(16, 185, 129, 0.4); }
+    .toast.err { border-color: rgba(239, 68, 68, 0.45); }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .empty-row {
+      padding: 28px 16px;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .metrics-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      body { padding-bottom: 84px; }
+      .nav-tabs { display: none; }
+      .bottom-nav { display: grid; }
+      .topbar-inner { padding: 10px 14px; }
+      .container { padding: 14px 12px 24px; }
+      .panel { padding: 16px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .brand-text .sub { display: none; }
+      .file-row { flex-wrap: wrap; }
+      .file-actions { width: 100%; justify-content: flex-end; }
+      .toast-host { bottom: 80px; right: 12px; left: 12px; max-width: none; }
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div>
-        <h1>Insta360 GO Ultra 无线备份控制台</h1>
-        <div class="muted">Mac mini 单 Wi-Fi 自动切换 · 备份至外接移动硬盘（含 LRV）· 保留最近 7 天</div>
-      </div>
-      <span id="connBadge" class="badge">连接中...</span>
-    </header>
-
-    <div id="reconnectBanner" class="banner">
-      正在与 Mac mini 重新建立连接……如果你刚刚点击了同步，这是因为 Mac mini 正在连接 Insta360 热点拉取素材，完成后会自动切回家庭 Wi-Fi 并恢复显示结果。
-    </div>
-
-    <div class="grid">
-      <div class="card">
-        <h2>
-          <span>外接移动硬盘状态</span>
-          <span id="storageBadge" class="badge">检测中</span>
-        </h2>
-        <div id="storageMsg" class="muted">正在检测外接硬盘挂载状态...</div>
-        <div class="actions">
-          <button id="btnInitAnchor" class="secondary" onclick="initAnchor()">初始化硬盘锚点</button>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="6" width="18" height="12" rx="3"></rect>
+            <circle cx="12" cy="12" r="3.2"></circle>
+            <circle cx="17.5" cy="9.2" r="0.8" fill="currentColor"></circle>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Insta360 GO Ultra 控制台</h1>
+          <div class="sub">Mac mini 无线同步 · 老旧硬盘智能休眠</div>
         </div>
       </div>
 
-      <div class="card">
-        <h2>
-          <span>Wi-Fi 网络状态</span>
-          <span id="wifiBadge" class="badge">单 Wi-Fi 模式</span>
-        </h2>
-        <div id="wifiInfo" class="muted">正在读取网卡状态...</div>
+      <nav class="nav-tabs" aria-label="主导航">
+        <button class="nav-tab active" data-tab="sync" onclick="switchTab('sync')">同步中枢</button>
+        <button class="nav-tab" data-tab="drive" onclick="switchTab('drive')">远程硬盘</button>
+        <button class="nav-tab" data-tab="history" onclick="switchTab('history')">备份记录</button>
+        <button class="nav-tab" data-tab="settings" onclick="switchTab('settings')">系统配置</button>
+      </nav>
+
+      <div id="connStatus" class="conn-status">
+        <span id="connDot" class="dot"></span>
+        <span id="connText">连接中</span>
       </div>
     </div>
+  </header>
 
-    <div class="card">
-      <h2>
-        <span>同步控制</span>
-        <span id="syncStateBadge" class="badge">空闲</span>
-      </h2>
-      <div class="muted">
-        操作步骤：先打开 Insta360 GO Ultra 电源与 Wi-Fi，再点击下方按钮。Mac mini 会自动切到相机热点下载并校验，清理超过保留天数的已备份文件，最后自动切回家庭 Wi-Fi。
-      </div>
-      <div class="actions">
-        <button id="btnStartSync" onclick="startSync(false)">一键同步（备份 + 清理超期文件）</button>
-        <button id="btnDryRun" class="secondary" onclick="startSync(true)">模拟预览（不下载不删除）</button>
-        <button id="btnCancel" class="danger" onclick="cancelSync()" disabled>取消任务</button>
-      </div>
-
-      <div class="progress-wrap">
-        <div id="progressBar" class="progress-bar"></div>
-      </div>
-      <div id="currentFileText" class="muted" style="margin-top:8px;">当前无运行任务</div>
-
-      <div class="stats">
-        <div class="stat-box"><div class="label">扫描总数</div><div id="stTotal" class="val">0</div></div>
-        <div class="stat-box"><div class="label">本次下载</div><div id="stDown" class="val">0</div></div>
-        <div class="stat-box"><div class="label">已备份跳过</div><div id="stSkip" class="val">0</div></div>
-        <div class="stat-box"><div class="label">释放相机文件</div><div id="stDel" class="val">0</div></div>
-        <div class="stat-box"><div class="label">保留近期文件</div><div id="stKeep" class="val">0</div></div>
-        <div class="stat-box"><div class="label">下载速率</div><div id="stSpeed" class="val">-</div></div>
-      </div>
+  <main class="container">
+    <div id="reconnectBanner" class="reconnect-banner" role="status">
+      <span class="dot warn"></span>
+      <span>正在等待 Mac mini 恢复连接——如果你刚刚点击了同步，Mac mini 可能正切换到 GO Ultra 热点拉取素材，完成后会自动切回家庭 Wi-Fi。</span>
     </div>
 
-    <div class="card">
-      <h2>实时同步日志</h2>
-      <div id="logBox" class="log-box">等待任务启动...</div>
-    </div>
+    <!-- TAB 1: SYNC HUB -->
+    <section id="tab-sync" class="tab-view">
+      <div class="wifi-bar">
+        <div class="wifi-kv"><span>网卡</span><strong id="wifiIface">-</strong></div>
+        <div class="wifi-kv"><span>当前 Wi-Fi</span><strong id="wifiCurrent">读取中</strong></div>
+        <div class="wifi-kv"><span>相机热点</span><strong id="wifiCamera">未配置</strong></div>
+        <div class="wifi-kv"><span>家庭网络</span><strong id="wifiHome">自动检测</strong></div>
+        <div class="wifi-kv" style="margin-left:auto;"><span id="wifiModeChip" class="chip">单 Wi-Fi 自动切换</span></div>
+      </div>
 
-    <div class="card">
-      <h2>同步设置（保存到 config.json）</h2>
-      <div class="form-grid">
-        <label class="field">相机 Wi-Fi 名称 (SSID)
-          <input id="cfgCameraSsid" type="text" placeholder="例如 GO Ultra XXXXXX.OSC" />
-        </label>
-        <label class="field">相机 Wi-Fi 密码
-          <input id="cfgCameraPass" type="password" placeholder="默认通常为 88888888" />
-        </label>
-        <label class="field">家庭 Wi-Fi 名称 (同步后自动切回)
-          <input id="cfgHomeSsid" type="text" placeholder="强烈建议填写你的家庭 Wi-Fi 名称" />
-        </label>
-        <label class="field">家庭 Wi-Fi 密码 (若系统已保存可留空)
-          <input id="cfgHomePass" type="password" placeholder="可选" />
-        </label>
-        <label class="field">外接移动硬盘目标目录
-          <input id="cfgTargetDir" type="text" placeholder="/Volumes/MySSD/Insta360" />
-        </label>
-        <label class="field">相机保留最近天数
-          <input id="cfgRetentionDays" type="number" min="0" max="365" />
-        </label>
-        <label class="field">最小剩余空间保护 (GB)
-          <input id="cfgMinFreeGb" type="number" min="1" step="0.5" />
-        </label>
-        <label class="field">Webhook 推送地址 (可选，Bark/飞书等)
-          <input id="cfgWebhook" type="text" placeholder="https://..." />
-        </label>
-      </div>
-      <div style="margin-top:10px; display:flex; flex-wrap:wrap; gap:18px;">
-        <label class="checkbox-row"><input id="cfgAutoWifi" type="checkbox" /> 同步时自动切换 Wi-Fi 并在结束后切回</label>
-        <label class="checkbox-row"><input id="cfgBackupLrv" type="checkbox" /> 同时备份 .lrv 代理文件到硬盘</label>
-        <label class="checkbox-row"><input id="cfgDeleteAfter" type="checkbox" /> 校验落盘后自动删除超期相机文件</label>
-        <label class="checkbox-row"><input id="cfgAnchor" type="checkbox" /> 强制校验外接硬盘锚点文件</label>
-      </div>
-      <div class="actions">
-        <button onclick="saveConfig()">保存配置</button>
-        <span id="saveMsg" class="muted" style="align-self:center;"></span>
-      </div>
-    </div>
+      <div class="grid-2">
+        <!-- HDD Power Card -->
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">外接移动硬盘与省电控制</h2>
+              <p class="panel-desc">常态轮询零触盘，空闲后自动卸载停转静音</p>
+            </div>
+            <span id="hddBadge" class="chip cyan">待机</span>
+          </div>
 
-    <div class="card">
-      <h2>
-        <span>历史同步记录</span>
-        <button class="secondary" style="padding:5px 12px; font-size:0.82rem;" onclick="loadHistory()">刷新</button>
-      </h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th><th>开始时间</th><th>模式</th><th>状态</th><th>下载</th><th>跳过</th><th>释放相机</th><th>备注</th>
-            </tr>
-          </thead>
-          <tbody id="runsBody">
-            <tr><td colspan="8" class="muted">暂无记录</td></tr>
-          </tbody>
-        </table>
+          <div class="hdd-hero">
+            <div id="hddOrb" class="hdd-orb sleeping" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+            </div>
+            <div class="hdd-meta">
+              <div id="hddHeadline" class="headline">硬盘省电待机中（未唤醒探测）</div>
+              <div id="hddDetail" class="detail">后台状态查询不会唤醒磁盘磁头</div>
+            </div>
+          </div>
+
+          <div class="meter-wrap">
+            <div class="meter-label">
+              <span id="hddCapLabel">容量信息（唤醒后更新）</span>
+              <span id="hddSleepCountdown" class="tabular">—</span>
+            </div>
+            <div class="meter-track">
+              <div id="hddCapBar" class="meter-fill cyan"></div>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button id="btnWakeDrive" class="btn btn-secondary" onclick="wakeDrive()">唤醒硬盘</button>
+            <button id="btnSleepDrive" class="btn btn-cyan" onclick="sleepDrive()">立即休眠停转</button>
+            <button id="btnInitAnchor" class="btn btn-secondary" onclick="initAnchor()">初始化锚点</button>
+          </div>
+        </article>
+
+        <!-- Sync Action Card -->
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">一键同步与空间释放</h2>
+              <p class="panel-desc">含 .lrv 代理备份 · 校验落盘后释放超期相机素材</p>
+            </div>
+            <span id="syncBadge" class="chip">空闲</span>
+          </div>
+
+          <div class="meter-wrap" style="margin-top:6px;">
+            <div class="meter-label">
+              <span id="syncProgressLabel">等待任务启动</span>
+              <span id="syncProgressPct" class="tabular">0%</span>
+            </div>
+            <div class="meter-track">
+              <div id="syncProgressBar" class="meter-fill"></div>
+            </div>
+          </div>
+
+          <p id="syncCurrentSub" class="panel-desc" style="margin-bottom:16px; min-height:20px;">
+            请先打开 Insta360 GO Ultra 电源并开启相机 Wi-Fi。
+          </p>
+
+          <div class="btn-row">
+            <button id="btnStartSync" class="btn btn-primary" onclick="startSync(false)">一键同步</button>
+            <button id="btnDryRun" class="btn btn-secondary" onclick="startSync(true)">模拟预览</button>
+            <button id="btnCancelSync" class="btn btn-danger" onclick="cancelSync()" disabled>取消任务</button>
+          </div>
+        </article>
+      </div>
+
+      <div class="section-stack">
+        <div class="metrics-grid">
+          <div class="metric"><div class="label">扫描总数</div><div id="mTotal" class="value tabular">0</div></div>
+          <div class="metric"><div class="label">本次下载</div><div id="mDown" class="value tabular">0</div><div id="mDownBytes" class="subval tabular">0 B</div></div>
+          <div class="metric"><div class="label">已备份跳过</div><div id="mSkip" class="value tabular">0</div></div>
+          <div class="metric"><div class="label">释放相机</div><div id="mDel" class="value tabular">0</div><div id="mDelBytes" class="subval tabular">0 B</div></div>
+          <div class="metric"><div class="label">保留近期</div><div id="mKeep" class="value tabular">0</div></div>
+          <div class="metric"><div class="label">传输速率</div><div id="mSpeed" class="value tabular">—</div></div>
+        </div>
+
+        <article class="panel">
+          <div class="panel-head" style="margin-bottom:10px;">
+            <div>
+              <h2 class="panel-title">实时运行日志</h2>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="copyLogs()">复制日志</button>
+          </div>
+          <div id="logBox" class="log-shell">等待任务启动...</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 2: REMOTE HDD -->
+    <section id="tab-drive" class="tab-view hidden">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">远程移动硬盘文件管理</h2>
+            <p class="panel-desc">支持在线预览视频/照片、分片续传上传、下载与删除</p>
+          </div>
+          <div class="btn-row">
+            <span id="driveTabStateChip" class="chip cyan">待机</span>
+            <button id="btnDriveTabSleep" class="btn btn-cyan btn-sm" onclick="sleepDrive()">立即休眠</button>
+          </div>
+        </div>
+
+        <div id="driveSleepGate" class="sleep-gate">
+          <div class="gate-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </div>
+          <h3>老旧移动硬盘正在省电静音中</h3>
+          <p>为延长机械硬盘寿命并保持安静，浏览目录前不会自动唤醒磁盘。需要查看、预览、上传或删除文件时请手动唤醒。</p>
+          <button class="btn btn-primary" onclick="wakeAndBrowse()">唤醒并浏览硬盘</button>
+        </div>
+
+        <div id="driveExplorer" class="hidden">
+          <div class="drive-toolbar">
+            <div id="driveBreadcrumbs" class="breadcrumbs"></div>
+            <div class="btn-row">
+              <input id="driveSearch" class="search-input" style="width:200px; padding:6px 10px; font-size:0.82rem;" type="text" placeholder="筛选文件名..." oninput="renderDriveList()" />
+              <button class="btn btn-secondary btn-sm" onclick="loadDriveDir(currentDrivePath)">刷新</button>
+            </div>
+          </div>
+
+          <div id="uploadDropzone" class="dropzone" onclick="document.getElementById('uploadFileInput').click()">
+            <input id="uploadFileInput" type="file" multiple class="hidden" onchange="handleFilesSelected(this.files)" />
+            <div class="dropzone-title">点击选择或拖拽视频/照片到此上传至移动硬盘</div>
+            <div id="uploadStatusText" class="dropzone-sub">采用 2 MiB 分片断点续传，自动按拍摄日期归档</div>
+            <div id="uploadProgressWrap" class="meter-track hidden" style="max-width:420px; margin:10px auto 0;">
+              <div id="uploadProgressBar" class="meter-fill emerald"></div>
+            </div>
+          </div>
+
+          <div id="driveFileList" class="file-list">
+            <div class="empty-row">目录为空</div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- TAB 3: HISTORY -->
+    <section id="tab-history" class="tab-view hidden">
+      <div class="section-stack">
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">同步任务历史</h2>
+              <p class="panel-desc">数据读取自 Mac mini 内置 SSD 状态库，完全不唤醒外接移动硬盘</p>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="loadHistory()">刷新记录</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th><th>开始时间</th><th>模式</th><th>状态</th><th>本次下载</th><th>跳过</th><th>释放相机</th><th>说明</th>
+                </tr>
+              </thead>
+              <tbody id="runsBody">
+                <tr><td colspan="8" class="empty-row">暂无同步记录</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">已备份素材索引</h2>
+              <p id="filesCountDesc" class="panel-desc">共 0 条已校验备份记录</p>
+            </div>
+            <input id="historySearch" class="search-input" style="width:220px; padding:6px 10px; font-size:0.82rem;" type="text" placeholder="搜索文件名或日期..." oninput="renderHistoryFiles()" />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>文件名</th><th>拍摄日期</th><th>类型</th><th>大小</th><th>相机状态</th>
+                </tr>
+              </thead>
+              <tbody id="filesBody">
+                <tr><td colspan="5" class="empty-row">暂无已备份文件记录</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 4: SETTINGS -->
+    <section id="tab-settings" class="tab-view hidden">
+      <div class="section-stack">
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">手机 App 接入地址</h2>
+              <p class="panel-desc">在 Android / iOS / 鸿蒙 Flutter App 设置页填入下方地址即可远程控制硬盘</p>
+            </div>
+            <span class="chip emerald">Tailscale 兼容</span>
+          </div>
+          <div id="localIpsList" class="ip-list">
+            <div class="ip-item"><span>加载中...</span></div>
+          </div>
+          <p class="panel-desc" style="margin-top:10px;">在外使用 5G 时，在 Mac mini 和手机同时安装 Tailscale，将上方 IP 替换为 Mac mini 的 <code style="color:var(--text);">100.x.y.z</code> 地址即可。</p>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">系统与硬盘省电配置</h2>
+              <p class="panel-desc">所有更改实时保存至 Mac mini config.json</p>
+            </div>
+            <button id="btnSaveCfg" class="btn btn-primary btn-sm" onclick="saveConfig()">保存配置</button>
+          </div>
+
+          <h3 style="margin:4px 0 12px; font-size:0.88rem; color:var(--amber);">Wi-Fi 连接</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="cfgCameraSsid">相机 Wi-Fi 名称 (SSID)</label>
+              <input id="cfgCameraSsid" type="text" placeholder="例如 GO Ultra XXXXXX.OSC" />
+            </div>
+            <div class="field">
+              <label for="cfgCameraPass">相机 Wi-Fi 密码</label>
+              <input id="cfgCameraPass" type="password" placeholder="通常为 88888888" />
+            </div>
+            <div class="field">
+              <label for="cfgHomeSsid">家庭 Wi-Fi 名称（同步后自动切回）</label>
+              <input id="cfgHomeSsid" type="text" placeholder="强烈建议填写" />
+            </div>
+            <div class="field">
+              <label for="cfgHomePass">家庭 Wi-Fi 密码（钥匙串已存可留空）</label>
+              <input id="cfgHomePass" type="password" placeholder="可选" />
+            </div>
+          </div>
+
+          <h3 style="margin:20px 0 12px; font-size:0.88rem; color:var(--amber);">外接移动硬盘与寿命保护</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="cfgTargetDir">外接硬盘目标目录</label>
+              <input id="cfgTargetDir" type="text" placeholder="/Volumes/MyHDD/Insta360" />
+            </div>
+            <div class="field">
+              <label for="cfgVolumeUuid">卷 UUID（自动识别，用于按需唤醒）</label>
+              <input id="cfgVolumeUuid" type="text" readonly placeholder="首次唤醒挂载后自动记录" />
+            </div>
+            <div class="field">
+              <label for="cfgIdleSleepMin">空闲自动休眠时长（分钟）</label>
+              <input id="cfgIdleSleepMin" type="number" min="1" max="120" />
+            </div>
+            <div class="field">
+              <label for="cfgMinFreeGb">最小剩余空间保护（GB）</label>
+              <input id="cfgMinFreeGb" type="number" min="1" step="0.5" />
+            </div>
+          </div>
+
+          <div style="margin-top:8px;">
+            <div class="switch-row">
+              <div><div class="switch-title">空闲自动卸载休眠</div><div class="switch-desc">无读写任务超过设定分钟数后自动安全卸载硬盘，让老机械硬盘停转静音。</div></div>
+              <label class="toggle"><input id="cfgAutoSleep" type="checkbox" /><span></span></label>
+            </div>
+            <div class="switch-row">
+              <div><div class="switch-title">同步完成后立即休眠硬盘</div><div class="switch-desc">一次同步任务结束且校验完成后，不等空闲倒计时立即卸载停转。</div></div>
+              <label class="toggle"><input id="cfgSleepAfterSync" type="checkbox" /><span></span></label>
+            </div>
+            <div class="switch-row">
+              <div><div class="switch-title">强制校验外接硬盘锚点文件</div><div class="switch-desc">避免移动硬盘掉线时误把大视频写爆 Mac mini 内置 SSD。</div></div>
+              <label class="toggle"><input id="cfgAnchor" type="checkbox" /><span></span></label>
+            </div>
+          </div>
+
+          <h3 style="margin:20px 0 12px; font-size:0.88rem; color:var(--amber);">备份策略、安全与通知</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="cfgRetentionDays">相机保留最近天数</label>
+              <input id="cfgRetentionDays" type="number" min="0" max="365" />
+            </div>
+            <div class="field">
+              <label for="cfgApiToken">远程 API Token（可选）</label>
+              <input id="cfgApiToken" type="password" placeholder="开启后 Web/App 需验证 Token" />
+            </div>
+            <div class="field" style="grid-column: 1 / -1;">
+              <label for="cfgWebhook">Webhook 通知地址（可选，Bark / 飞书 / 企业微信）</label>
+              <input id="cfgWebhook" type="text" placeholder="https://..." />
+            </div>
+          </div>
+
+          <div style="margin-top:8px;">
+            <div class="switch-row">
+              <div><div class="switch-title">同步时自动切换 Wi-Fi 并在结束后切回</div><div class="switch-desc">适用于仅使用 Wi-Fi 上网的 Mac mini。</div></div>
+              <label class="toggle"><input id="cfgAutoWifi" type="checkbox" /><span></span></label>
+            </div>
+            <div class="switch-row">
+              <div><div class="switch-title">同时备份 .lrv 代理视频</div><div class="switch-desc">便于后续快速预览和剪辑索引。</div></div>
+              <label class="toggle"><input id="cfgBackupLrv" type="checkbox" /><span></span></label>
+            </div>
+            <div class="switch-row">
+              <div><div class="switch-title">校验落盘后自动删除超期相机文件</div><div class="switch-desc">仅删除已完整校验落盘且早于保留天数的素材。</div></div>
+              <label class="toggle"><input id="cfgDeleteAfter" type="checkbox" /><span></span></label>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Sticky Bottom Bar -->
+  <nav class="bottom-nav" aria-label="手机底部导航">
+    <button class="bottom-tab active" data-tab="sync" onclick="switchTab('sync')">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      <span>同步</span>
+    </button>
+    <button class="bottom-tab" data-tab="drive" onclick="switchTab('drive')">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+      <span>硬盘</span>
+    </button>
+    <button class="bottom-tab" data-tab="history" onclick="switchTab('history')">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+      <span>记录</span>
+    </button>
+    <button class="bottom-tab" data-tab="settings" onclick="switchTab('settings')">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>配置</span>
+    </button>
+  </nav>
+
+  <!-- API Token Unlock Modal -->
+  <div id="tokenModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tokenTitle">
+    <div class="modal-card">
+      <h3 id="tokenTitle">需要 API Token 解锁</h3>
+      <p>Mac mini 已启用远程访问保护，请输入 config.json 中的 API Token 以继续操作。</p>
+      <div class="field" style="margin-bottom:14px;">
+        <label for="tokenInput">API Token</label>
+        <input id="tokenInput" type="password" placeholder="输入 Token..." onkeydown="if(event.key==='Enter')submitToken()" />
+      </div>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button class="btn btn-primary" onclick="submitToken()">解锁进入</button>
       </div>
     </div>
   </div>
 
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card">
+      <h3 id="confirmTitle">确认操作</h3>
+      <p id="confirmBody"></p>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button class="btn btn-secondary" onclick="closeConfirm(false)">取消</button>
+        <button id="confirmOkBtn" class="btn btn-danger" onclick="closeConfirm(true)">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Media Preview Modal -->
+  <div id="previewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" onclick="if(event.target===this)closePreview()">
+    <div class="modal-card wide">
+      <div class="panel-head" style="margin-bottom:4px;">
+        <h3 id="previewTitle" style="word-break:break-all;">媒体预览</h3>
+        <button class="btn btn-secondary btn-sm" onclick="closePreview()">关闭</button>
+      </div>
+      <div id="previewBody"></div>
+      <div class="btn-row" style="justify-content:flex-end; margin-top:8px;">
+        <a id="previewDownloadLink" class="btn btn-primary btn-sm" style="text-decoration:none;" download>下载原文件</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastHost" class="toast-host" aria-live="polite"></div>
+
   <script>
+    const TOKEN_KEY = "my_insta360_api_token";
+    let apiToken = localStorage.getItem(TOKEN_KEY) || "";
+    let lastSyncState = "idle";
+    let lastDrivePowerState = "unknown";
+    let currentDrivePath = "";
+    let cachedDriveEntries = [];
+    let cachedHistoryFiles = [];
+    let confirmResolver = null;
+    let pollTimer = null;
+    let serverPort = location.port || "8765";
+
     function fmtBytes(n) {
       if (!n || n <= 0) return "0 B";
       const units = ["B", "KB", "MB", "GB", "TB"];
       let v = n, i = 0;
       while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
-      return (i === 0 ? Math.round(v) : v.toFixed(2)) + " " + units[i];
+      return (i === 0 ? Math.round(v) : v.toFixed(i >= 3 ? 2 : 1)) + " " + units[i];
     }
 
+    function fmtCountdown(sec) {
+      if (sec === null || sec === undefined) return "—";
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `空闲自动休眠倒计时 ${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    function toast(msg, type = "info") {
+      const host = document.getElementById("toastHost");
+      const el = document.createElement("div");
+      el.className = "toast " + (type === "ok" ? "ok" : type === "err" ? "err" : "");
+      el.textContent = msg;
+      host.appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.25s"; setTimeout(() => el.remove(), 260); }, 3400);
+    }
+
+    function showConfirm(title, body, okLabel = "确认删除") {
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmBody").textContent = body;
+      document.getElementById("confirmOkBtn").textContent = okLabel;
+      document.getElementById("confirmModal").classList.remove("hidden");
+      return new Promise(resolve => { confirmResolver = resolve; });
+    }
+    function closeConfirm(result) {
+      document.getElementById("confirmModal").classList.add("hidden");
+      if (confirmResolver) { confirmResolver(result); confirmResolver = null; }
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-view").forEach(s => s.classList.add("hidden"));
+      document.getElementById("tab-" + tab).classList.remove("hidden");
+      document.querySelectorAll("[data-tab]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      if (tab === "history") loadHistory();
+      if (tab === "settings") loadConfig();
+      if (tab === "drive") syncDriveExplorerGate();
+    }
+
+    async function apiFetch(url, opts = {}) {
+      const headers = Object.assign({}, opts.headers || {});
+      if (apiToken) headers["X-API-Token"] = apiToken;
+      const resp = await fetch(url, Object.assign({}, opts, { headers }));
+      if (resp.status === 401) {
+        document.getElementById("tokenModal").classList.remove("hidden");
+        throw new Error("需要有效的 API Token");
+      }
+      return resp;
+    }
+
+    async function submitToken() {
+      const val = document.getElementById("tokenInput").value.trim();
+      if (!val) return;
+      apiToken = val;
+      try {
+        const r = await fetch("/api/status?probe=0", { headers: { "X-API-Token": apiToken } });
+        if (!r.ok) throw new Error("Token 无效");
+        localStorage.setItem(TOKEN_KEY, apiToken);
+        document.getElementById("tokenModal").classList.add("hidden");
+        toast("已解锁控制台", "ok");
+        startApp();
+      } catch (e) {
+        toast("Token 验证失败，请检查", "err");
+      }
+    }
+
+    function renderIps(ips, port) {
+      serverPort = location.port || port || serverPort;
+      const box = document.getElementById("localIpsList");
+      if (!ips || ips.length === 0) {
+        box.innerHTML = `<div class="ip-item"><span>http://127.0.0.1:${serverPort}</span></div>`;
+        return;
+      }
+      box.innerHTML = ips.map(ip => {
+        const url = `http://${ip}:${serverPort}`;
+        return `<div class="ip-item"><span>${url}</span><button class="btn btn-secondary btn-sm" onclick="copyText('${url}')">复制</button></div>`;
+      }).join("");
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        toast("已复制：" + text, "ok");
+      } catch (_) {
+        toast("复制失败，请手动选中", "err");
+      }
+    }
+
+    function copyLogs() {
+      copyText(document.getElementById("logBox").textContent);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[s]));
+    }
+
+    function syncDriveExplorerGate() {
+      const isActive = lastDrivePowerState === "active";
+      document.getElementById("driveSleepGate").classList.toggle("hidden", isActive);
+      document.getElementById("driveExplorer").classList.toggle("hidden", !isActive);
+      if (isActive && cachedDriveEntries.length === 0 && currentDrivePath === "") {
+        loadDriveDir("");
+      }
+    }
+
+    function updateDrivePowerUI(dp, st) {
+      const pstate = (dp && dp.power_state) || "unknown";
+      lastDrivePowerState = pstate;
+
+      const orb = document.getElementById("hddOrb");
+      const badge = document.getElementById("hddBadge");
+      const tabChip = document.getElementById("driveTabStateChip");
+      const headline = document.getElementById("hddHeadline");
+      const detail = document.getElementById("hddDetail");
+      const capLabel = document.getElementById("hddCapLabel");
+      const capBar = document.getElementById("hddCapBar");
+      const cd = document.getElementById("hddSleepCountdown");
+
+      if (pstate === "active") {
+        orb.className = "hdd-orb active";
+        badge.className = "chip amber";
+        badge.textContent = dp.active_ops > 0 ? "读写保护中" : "运行中";
+        tabChip.className = badge.className;
+        tabChip.textContent = badge.textContent;
+        headline.textContent = dp.active_ops > 0 ? "正在读写移动硬盘（已锁定防休眠）" : "移动硬盘已挂载运行";
+        detail.textContent = st.message || "硬盘就绪";
+        cd.textContent = dp.auto_sleep ? (dp.active_ops > 0 ? "任务期间保持唤醒" : fmtCountdown(dp.idle_remaining_seconds)) : "自动休眠已关闭";
+        if (st.total_gb > 0) {
+          const used = Math.max(0, st.total_gb - st.free_gb);
+          const pct = Math.min(100, Math.round((used / st.total_gb) * 100));
+          capLabel.textContent = `已用 ${used.toFixed(1)} GB · 剩余 ${st.free_gb.toFixed(1)} GB / ${st.total_gb.toFixed(1)} GB`;
+          capBar.style.width = pct + "%";
+          capBar.className = "meter-fill " + (pct > 88 ? "" : "emerald");
+        }
+      } else if (pstate === "sleeping") {
+        orb.className = "hdd-orb sleeping";
+        badge.className = "chip cyan";
+        badge.textContent = "休眠静音中";
+        tabChip.className = badge.className;
+        tabChip.textContent = badge.textContent;
+        headline.textContent = "移动硬盘已安全卸载并停转静音";
+        detail.textContent = dp.last_sleep_at ? `上次休眠：${dp.last_sleep_at.replace("T", " ")}` : "零触盘、零噪音、延长机械硬盘寿命";
+        cd.textContent = "等待按需唤醒";
+        capBar.style.width = st.total_gb > 0 ? "18%" : "0%";
+        capBar.className = "meter-fill cyan";
+        capLabel.textContent = st.total_gb > 0 ? `上次缓存剩余 ${st.free_gb.toFixed(1)} GB / ${st.total_gb.toFixed(1)} GB` : "休眠中（不探测磁盘）";
+      } else {
+        orb.className = "hdd-orb";
+        badge.className = "chip";
+        badge.textContent = "省电待机";
+        tabChip.className = badge.className;
+        tabChip.textContent = badge.textContent;
+        headline.textContent = "硬盘省电待机中（未唤醒探测）";
+        detail.textContent = st.message || "常态状态查询不会唤醒磁盘";
+        cd.textContent = "—";
+        capLabel.textContent = "容量信息（唤醒后显示）";
+        capBar.style.width = "0%";
+      }
+
+      const sleepDisabled = (pstate === "sleeping") || (dp && dp.active_ops > 0);
+      document.getElementById("btnSleepDrive").disabled = sleepDisabled;
+      document.getElementById("btnDriveTabSleep").disabled = sleepDisabled;
+      if (!document.getElementById("tab-drive").classList.contains("hidden")) {
+        syncDriveExplorerGate();
+      }
+    }
+
+    async function pollStatus() {
+      try {
+        const r = await apiFetch("/api/status?probe=0");
+        const data = await r.json();
+
+        document.getElementById("reconnectBanner").classList.remove("show");
+        document.getElementById("connDot").className = "dot ok";
+        document.getElementById("connText").textContent = "Mac mini 在线";
+
+        updateDrivePowerUI(data.drive_power, data.storage || {});
+        if (data.server) renderIps(data.server.local_ips, data.server.port);
+
+        const w = data.wifi || {};
+        document.getElementById("wifiIface").textContent = w.interface || "-";
+        document.getElementById("wifiCurrent").textContent = w.current_ssid || "系统隐藏/未知";
+        document.getElementById("wifiCamera").textContent = w.camera_wifi_ssid || "未配置";
+        document.getElementById("wifiHome").textContent = w.home_wifi_ssid || "自动检测";
+        const wm = document.getElementById("wifiModeChip");
+        wm.textContent = w.auto_switch_wifi ? "单 Wi-Fi 自动切换" : "手动连接模式";
+
+        const job = data.status || {};
+        const running = job.state === "running";
+        const sBadge = document.getElementById("syncBadge");
+        const labels = { idle: "空闲", running: "同步中", completed: "已完成", cancelled: "已取消", failed: "异常" };
+        sBadge.textContent = labels[job.state] || job.state;
+        sBadge.className = "chip " + (running ? "amber" : job.state === "completed" ? "emerald" : job.state === "failed" ? "danger" : "");
+
+        document.getElementById("btnStartSync").disabled = running;
+        document.getElementById("btnDryRun").disabled = running;
+        document.getElementById("btnCancelSync").disabled = !running;
+
+        document.getElementById("mTotal").textContent = job.files_total || 0;
+        document.getElementById("mDown").textContent = job.files_downloaded || 0;
+        document.getElementById("mDownBytes").textContent = fmtBytes(job.bytes_downloaded);
+        document.getElementById("mSkip").textContent = job.files_skipped || 0;
+        document.getElementById("mDel").textContent = job.files_deleted || 0;
+        document.getElementById("mDelBytes").textContent = fmtBytes(job.bytes_freed);
+        document.getElementById("mKeep").textContent = job.files_kept_recent || 0;
+        document.getElementById("mSpeed").textContent = job.speed_bps > 0 ? fmtBytes(job.speed_bps) + "/s" : "—";
+
+        let pct = 0;
+        if (job.files_total > 0) pct = Math.min(100, Math.round((job.files_processed / job.files_total) * 100));
+        else if (job.state === "completed") pct = 100;
+        const bar = document.getElementById("syncProgressBar");
+        bar.style.width = pct + "%";
+        bar.className = "meter-fill " + (job.state === "completed" ? "emerald" : "");
+        document.getElementById("syncProgressPct").textContent = pct + "%";
+
+        const phaseMap = {
+          starting: "准备中",
+          wifi_switching: "正在切换至相机热点",
+          listing: "扫描相机文件",
+          downloading: "正在拉取并校验",
+          deleting: "释放超期相机空间",
+          wifi_restoring: "正在切回家庭 Wi-Fi",
+          done: "已完成",
+        };
+        if (running) {
+          document.getElementById("syncProgressLabel").textContent = phaseMap[job.phase] || job.phase;
+          document.getElementById("syncCurrentSub").textContent = job.current_file
+            ? `${job.current_file} · ${fmtBytes(job.current_file_done)} / ${fmtBytes(job.current_file_total)}`
+            : (phaseMap[job.phase] || "执行中...");
+        } else if (job.error_message) {
+          document.getElementById("syncProgressLabel").textContent = job.state === "cancelled" ? "已取消" : "上次失败";
+          document.getElementById("syncCurrentSub").textContent = job.error_message;
+        } else if (job.finished_at) {
+          document.getElementById("syncProgressLabel").textContent = "上次同步完成";
+          document.getElementById("syncCurrentSub").textContent = `完成于 ${job.finished_at.replace("T", " ")}`;
+        }
+
+        const logBox = document.getElementById("logBox");
+        if (data.logs && data.logs.length > 0) {
+          const atBottom = logBox.scrollHeight - logBox.scrollTop - logBox.clientHeight < 40;
+          logBox.textContent = data.logs.join("\n");
+          if (atBottom) logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        if (lastSyncState === "running" && !running) {
+          loadHistory();
+          toast(job.state === "completed" ? "同步任务完成" : "同步任务结束：" + job.state, job.state === "completed" ? "ok" : "err");
+        }
+        lastSyncState = job.state;
+      } catch (e) {
+        if (!String(e.message).includes("Token")) {
+          document.getElementById("connDot").className = "dot warn";
+          document.getElementById("connText").textContent = "重连中...";
+          document.getElementById("reconnectBanner").classList.add("show");
+        }
+      }
+    }
+
+    async function wakeDrive() {
+      try {
+        const r = await apiFetch("/api/drive/wake", { method: "POST", body: "{}" });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "唤醒失败");
+        toast("移动硬盘已唤醒就绪", "ok");
+        pollStatus();
+      } catch (e) { toast(e.message, "err"); }
+    }
+
+    async function wakeAndBrowse() {
+      await wakeDrive();
+      await loadDriveDir(currentDrivePath);
+    }
+
+    async function sleepDrive() {
+      try {
+        const r = await apiFetch("/api/drive/sleep", { method: "POST", body: "{}" });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "休眠失败");
+        cachedDriveEntries = [];
+        toast("移动硬盘已安全卸载并进入休眠静音状态", "ok");
+        pollStatus();
+        syncDriveExplorerGate();
+      } catch (e) { toast(e.message, "err"); }
+    }
+
+    async function initAnchor() {
+      try {
+        const r = await apiFetch("/api/storage/init-anchor", { method: "POST", body: "{}" });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "初始化失败");
+        toast("防误写锚点初始化成功", "ok");
+        pollStatus();
+      } catch (e) { toast(e.message, "err"); }
+    }
+
+    async function startSync(dryRun) {
+      try {
+        const r = await apiFetch("/api/sync/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dry_run: dryRun }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "启动失败");
+        toast(dryRun ? "已启动模拟预览" : "已启动同步任务", "ok");
+        pollStatus();
+      } catch (e) { toast(e.message, "err"); }
+    }
+
+    async function cancelSync() {
+      try {
+        await apiFetch("/api/sync/cancel", { method: "POST", body: "{}" });
+        toast("已发送取消请求");
+      } catch (e) { toast(e.message, "err"); }
+    }
+
+    /* Remote Drive Explorer */
+    async function loadDriveDir(relPath = "") {
+      try {
+        const r = await apiFetch(`/api/drive/files?path=${encodeURIComponent(relPath)}`);
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "读取目录失败");
+        currentDrivePath = d.path || "";
+        cachedDriveEntries = d.entries || [];
+        lastDrivePowerState = "active";
+        syncDriveExplorerGate();
+        renderBreadcrumbs();
+        renderDriveList();
+      } catch (e) { toast(e.message, "err"); }
+    }
+
+    function renderBreadcrumbs() {
+      const box = document.getElementById("driveBreadcrumbs");
+      const parts = currentDrivePath ? currentDrivePath.split("/").filter(Boolean) : [];
+      let html = `<button class="crumb ${parts.length === 0 ? "current" : ""}" onclick="loadDriveDir('')">硬盘根目录</button>`;
+      let acc = "";
+      parts.forEach((p, idx) => {
+        acc += (acc ? "/" : "") + p;
+        const isLast = idx === parts.length - 1;
+        html += `<span style="color:var(--text-muted)">/</span><button class="crumb ${isLast ? "current" : ""}" onclick="loadDriveDir('${escapeHtml(acc)}')">${escapeHtml(p)}</button>`;
+      });
+      box.innerHTML = html;
+    }
+
+    function fileKind(name) {
+      const low = name.toLowerCase();
+      if (low.endsWith(".mp4") || low.endsWith(".mov") || low.endsWith(".lrv") || low.endsWith(".insv")) return "video";
+      if (low.endsWith(".jpg") || low.endsWith(".jpeg") || low.endsWith(".png") || low.endsWith(".webp") || low.endsWith(".insp")) return "photo";
+      return "other";
+    }
+
+    function downloadUrl(relPath) {
+      let u = `/api/drive/download?path=${encodeURIComponent(relPath)}`;
+      if (apiToken) u += `&token=${encodeURIComponent(apiToken)}`;
+      return u;
+    }
+
+    function renderDriveList() {
+      const q = (document.getElementById("driveSearch").value || "").trim().toLowerCase();
+      const box = document.getElementById("driveFileList");
+      const filtered = cachedDriveEntries.filter(e => !q || e.name.toLowerCase().includes(q));
+      if (filtered.length === 0) {
+        box.innerHTML = `<div class="empty-row">${q ? "没有匹配的文件" : "该目录为空"}</div>`;
+        return;
+      }
+      box.innerHTML = filtered.map(entry => {
+        const kind = entry.is_dir ? "dir" : fileKind(entry.name);
+        const iconSvg = entry.is_dir
+          ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`
+          : kind === "video"
+          ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>`
+          : kind === "photo"
+          ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`
+          : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`;
+        const escapedPath = escapeHtml(entry.path);
+        const escapedName = escapeHtml(entry.name);
+        const dt = entry.mtime ? new Date(entry.mtime * 1000).toLocaleString("zh-CN", { hour12: false }) : "";
+        const canPreview = !entry.is_dir && (kind === "video" || kind === "photo");
+        return `
+          <div class="file-row">
+            <div class="file-icon ${kind}">${iconSvg}</div>
+            <div class="file-main">
+              <div class="file-name ${entry.is_dir || canPreview ? "clickable" : ""}" onclick="${entry.is_dir ? `loadDriveDir('${escapedPath}')` : canPreview ? `openPreview('${escapedPath}','${escapedName}','${kind}')` : ""}">${escapedName}</div>
+              <div class="file-sub tabular">${entry.is_dir ? "目录" : fmtBytes(entry.size_bytes)}${dt ? " · " + dt : ""}</div>
+            </div>
+            <div class="file-actions">
+              ${entry.is_dir ? `<button class="btn btn-secondary btn-sm" onclick="loadDriveDir('${escapedPath}')">打开</button>` : `
+                ${canPreview ? `<button class="btn btn-secondary btn-sm" onclick="openPreview('${escapedPath}','${escapedName}','${kind}')">预览</button>` : ""}
+                <a class="btn btn-secondary btn-sm" style="text-decoration:none;" href="${downloadUrl(entry.path)}" download="${escapedName}">下载</a>
+                <button class="btn btn-danger btn-sm" onclick="confirmDeleteDriveFile('${escapedPath}','${escapedName}')">删除</button>
+              `}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function openPreview(relPath, name, kind) {
+      document.getElementById("previewTitle").textContent = name;
+      const url = downloadUrl(relPath);
+      const body = document.getElementById("previewBody");
+      if (kind === "video") {
+        body.innerHTML = `<video class="modal-media" controls autoplay playsinline src="${url}"></video>`;
+      } else {
+        body.innerHTML = `<img class="modal-media" src="${url}" alt="${escapeHtml(name)}" />`;
+      }
+      const dl = document.getElementById("previewDownloadLink");
+      dl.href = url;
+      dl.setAttribute("download", name);
+      document.getElementById("previewModal").classList.remove("hidden");
+    }
+    function closePreview() {
+      document.getElementById("previewBody").innerHTML = "";
+      document.getElementById("previewModal").classList.add("hidden");
+    }
+
+    async function confirmDeleteDriveFile(relPath, name) {
+      const ok = await showConfirm("删除硬盘文件", `确定从 Mac mini 移动硬盘永久删除「${name}」？此操作不可撤销。`, "确认删除");
+      if (!ok) return;
+      try {
+        const r = await apiFetch(`/api/drive/files?path=${encodeURIComponent(relPath)}`, { method: "DELETE" });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "删除失败");
+        toast(`已删除 ${name}（释放 ${fmtBytes(d.bytes_freed)}）`, "ok");
+        loadDriveDir(currentDrivePath);
+      } catch (e) { toast(e.message, "err"); }
+    }
+
+    /* Chunked Upload from Browser */
+    async function handleFilesSelected(fileList) {
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+      const wrap = document.getElementById("uploadProgressWrap");
+      const bar = document.getElementById("uploadProgressBar");
+      const txt = document.getElementById("uploadStatusText");
+      wrap.classList.remove("hidden");
+
+      const CHUNK = 2 * 1024 * 1024;
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        try {
+          let offset = 0;
+          const sr = await apiFetch(`/api/drive/upload-status?filename=${encodeURIComponent(file.name)}`);
+          if (sr.ok) {
+            const st = await sr.json();
+            if (st.exists_final && st.final_size === file.size) {
+              toast(`已存在跳过：${file.name}`, "ok");
+              continue;
+            }
+            if (st.part_size > 0 && st.part_size < file.size) offset = st.part_size;
+          }
+          while (offset < file.size) {
+            const end = Math.min(file.size, offset + CHUNK);
+            const slice = file.slice(offset, end);
+            const pct = Math.round((end / file.size) * 100);
+            txt.textContent = `[${i + 1}/${files.length}] 正在上传 ${file.name} (${pct}%)`;
+            bar.style.width = pct + "%";
+            const r = await apiFetch("/api/drive/upload", {
+              method: "POST",
+              headers: {
+                "X-Filename": encodeURIComponent(file.name),
+                "X-Offset": String(offset),
+                "X-Total-Size": String(file.size),
+              },
+              body: slice,
+            });
+            const d = await r.json();
+            if (!r.ok) throw new Error(d.error || "分片上传失败");
+            offset = end;
+          }
+          toast(`已上传并落盘校验：${file.name}`, "ok");
+        } catch (e) {
+          toast(`上传失败 (${file.name})：${e.message}`, "err");
+        }
+      }
+      txt.textContent = "上传队列已完成";
+      document.getElementById("uploadFileInput").value = "";
+      loadDriveDir(currentDrivePath);
+      setTimeout(() => wrap.classList.add("hidden"), 2500);
+    }
+
+    /* Drag & Drop */
+    const dz = document.getElementById("uploadDropzone");
+    ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("dragover"); }));
+    ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("dragover"); }));
+    dz.addEventListener("drop", e => handleFilesSelected(e.dataTransfer.files));
+
+    /* History (internal SSD SQLite — ZERO HDD wake) */
+    async function loadHistory() {
+      try {
+        const r = await apiFetch("/api/history");
+        const data = await r.json();
+        const runsBody = document.getElementById("runsBody");
+        const runs = data.runs || [];
+        if (runs.length === 0) {
+          runsBody.innerHTML = '<tr><td colspan="8" class="empty-row">暂无同步记录</td></tr>';
+        } else {
+          runsBody.innerHTML = runs.map(run => {
+            const stCls = run.status === "completed" ? "emerald" : run.status === "failed" ? "danger" : run.status === "running" ? "amber" : "";
+            return `
+              <tr>
+                <td class="tabular">${run.id}</td>
+                <td class="tabular">${escapeHtml((run.started_at || "").replace("T", " ").slice(0, 19))}</td>
+                <td>${run.mode === "dry_run" ? "模拟" : "同步"}</td>
+                <td><span class="chip ${stCls}">${escapeHtml(run.status)}</span></td>
+                <td class="tabular">${run.files_downloaded} (${fmtBytes(run.bytes_downloaded)})</td>
+                <td class="tabular">${run.files_skipped}</td>
+                <td class="tabular">${run.files_deleted} (${fmtBytes(run.bytes_freed)})</td>
+                <td style="color:var(--text-muted);">${escapeHtml(run.error_message || "—")}</td>
+              </tr>`;
+          }).join("");
+        }
+        cachedHistoryFiles = data.files || [];
+        document.getElementById("filesCountDesc").textContent = `共 ${cachedHistoryFiles.length} 条已校验备份记录`;
+        renderHistoryFiles();
+      } catch (e) {
+        if (!String(e.message).includes("Token")) toast("加载历史失败：" + e.message, "err");
+      }
+    }
+
+    function renderHistoryFiles() {
+      const q = (document.getElementById("historySearch").value || "").trim().toLowerCase();
+      const body = document.getElementById("filesBody");
+      const filtered = cachedHistoryFiles.filter(f => !q || f.filename.toLowerCase().includes(q) || f.capture_date.includes(q));
+      if (filtered.length === 0) {
+        body.innerHTML = `<tr><td colspan="5" class="empty-row">${q ? "无匹配记录" : "暂无已备份文件记录"}</td></tr>`;
+        return;
+      }
+      body.innerHTML = filtered.map(f => `
+        <tr>
+          <td style="font-weight:520;">${escapeHtml(f.filename)}</td>
+          <td class="tabular">${escapeHtml(f.capture_date)}</td>
+          <td>${f.is_lrv ? '<span class="chip cyan">LRV 代理</span>' : '<span class="chip">原片</span>'}</td>
+          <td class="tabular">${fmtBytes(f.size_bytes)}</td>
+          <td>${f.deleted_from_camera_at ? '<span class="chip emerald">已释放空间</span>' : '<span class="chip amber">保留在相机</span>'}</td>
+        </tr>`).join("");
+    }
+
+    /* Config */
     async function loadConfig() {
-      const r = await fetch("/api/config");
-      const c = await r.json();
-      document.getElementById("cfgCameraSsid").value = c.camera_wifi_ssid || "";
-      document.getElementById("cfgCameraPass").value = c.camera_wifi_password || "";
-      document.getElementById("cfgHomeSsid").value = c.home_wifi_ssid || "";
-      document.getElementById("cfgHomePass").value = c.home_wifi_password || "";
-      document.getElementById("cfgTargetDir").value = c.target_dir || "";
-      document.getElementById("cfgRetentionDays").value = c.retention_days ?? 7;
-      document.getElementById("cfgMinFreeGb").value = c.min_free_gb ?? 5;
-      document.getElementById("cfgWebhook").value = c.webhook_url || "";
-      document.getElementById("cfgAutoWifi").checked = !!c.auto_switch_wifi;
-      document.getElementById("cfgBackupLrv").checked = !!c.backup_lrv;
-      document.getElementById("cfgDeleteAfter").checked = !!c.delete_after_backup;
-      document.getElementById("cfgAnchor").checked = !!c.require_mount_anchor;
+      try {
+        const r = await apiFetch("/api/config");
+        const c = await r.json();
+        document.getElementById("cfgCameraSsid").value = c.camera_wifi_ssid || "";
+        document.getElementById("cfgCameraPass").value = c.camera_wifi_password || "";
+        document.getElementById("cfgHomeSsid").value = c.home_wifi_ssid || "";
+        document.getElementById("cfgHomePass").value = c.home_wifi_password || "";
+        document.getElementById("cfgTargetDir").value = c.target_dir || "";
+        document.getElementById("cfgVolumeUuid").value = c.disk_volume_uuid || "";
+        document.getElementById("cfgIdleSleepMin").value = c.disk_idle_sleep_minutes ?? 5;
+        document.getElementById("cfgMinFreeGb").value = c.min_free_gb ?? 5;
+        document.getElementById("cfgRetentionDays").value = c.retention_days ?? 7;
+        document.getElementById("cfgApiToken").value = c.api_token || "";
+        document.getElementById("cfgWebhook").value = c.webhook_url || "";
+        document.getElementById("cfgAutoSleep").checked = !!c.disk_auto_sleep;
+        document.getElementById("cfgSleepAfterSync").checked = !!c.sleep_after_sync;
+        document.getElementById("cfgAnchor").checked = !!c.require_mount_anchor;
+        document.getElementById("cfgAutoWifi").checked = !!c.auto_switch_wifi;
+        document.getElementById("cfgBackupLrv").checked = !!c.backup_lrv;
+        document.getElementById("cfgDeleteAfter").checked = !!c.delete_after_backup;
+      } catch (e) {
+        if (!String(e.message).includes("Token")) toast("加载配置失败：" + e.message, "err");
+      }
     }
 
     async function saveConfig() {
-      const msg = document.getElementById("saveMsg");
-      msg.textContent = "保存中...";
       const payload = {
         camera_wifi_ssid: document.getElementById("cfgCameraSsid").value.trim(),
         camera_wifi_password: document.getElementById("cfgCameraPass").value,
         home_wifi_ssid: document.getElementById("cfgHomeSsid").value.trim(),
         home_wifi_password: document.getElementById("cfgHomePass").value,
         target_dir: document.getElementById("cfgTargetDir").value.trim(),
-        retention_days: Number(document.getElementById("cfgRetentionDays").value),
+        disk_idle_sleep_minutes: Number(document.getElementById("cfgIdleSleepMin").value),
         min_free_gb: Number(document.getElementById("cfgMinFreeGb").value),
+        retention_days: Number(document.getElementById("cfgRetentionDays").value),
+        api_token: document.getElementById("cfgApiToken").value.trim(),
         webhook_url: document.getElementById("cfgWebhook").value.trim(),
+        disk_auto_sleep: document.getElementById("cfgAutoSleep").checked,
+        sleep_after_sync: document.getElementById("cfgSleepAfterSync").checked,
+        require_mount_anchor: document.getElementById("cfgAnchor").checked,
         auto_switch_wifi: document.getElementById("cfgAutoWifi").checked,
         backup_lrv: document.getElementById("cfgBackupLrv").checked,
         delete_after_backup: document.getElementById("cfgDeleteAfter").checked,
-        require_mount_anchor: document.getElementById("cfgAnchor").checked,
       };
-      const r = await fetch("/api/config", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const res = await r.json();
-      if (r.ok) {
-        msg.textContent = "配置已保存";
-        pollStatus();
-      } else {
-        msg.textContent = "保存失败：" + (res.error || r.status);
-      }
-    }
-
-    async function initAnchor() {
-      const r = await fetch("/api/storage/init-anchor", { method: "POST", body: "{}" });
-      const res = await r.json();
-      if (r.ok) {
-        alert("硬盘锚点初始化成功：" + res.anchor);
-        pollStatus();
-      } else {
-        alert("初始化失败：" + (res.error || r.status));
-      }
-    }
-
-    async function startSync(dryRun) {
-      const r = await fetch("/api/sync/start", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dry_run: dryRun }),
-      });
-      const res = await r.json();
-      if (!r.ok) {
-        alert(res.error || "启动失败");
-        return;
-      }
-      pollStatus();
-    }
-
-    async function cancelSync() {
-      await fetch("/api/sync/cancel", { method: "POST", body: "{}" });
-      pollStatus();
-    }
-
-    async function loadHistory() {
       try {
-        const r = await fetch("/api/history");
-        const data = await r.json();
-        const tbody = document.getElementById("runsBody");
-        if (!data.runs || data.runs.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="8" class="muted">暂无记录</td></tr>';
+        const r = await apiFetch("/api/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "保存失败");
+        if (payload.api_token && payload.api_token !== "********") {
+          apiToken = payload.api_token;
+          localStorage.setItem(TOKEN_KEY, apiToken);
+        } else if (payload.api_token === "") {
+          apiToken = "";
+          localStorage.removeItem(TOKEN_KEY);
+        }
+        toast("配置已保存并立即生效", "ok");
+        pollStatus();
+      } catch (e) { toast(e.message, "err"); }
+    }
+
+    async function startApp() {
+      await pollStatus();
+      loadConfig();
+      loadHistory();
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(pollStatus, 2000);
+    }
+
+    (async function bootstrap() {
+      try {
+        const r = await fetch("/api/system/info");
+        const info = await r.json();
+        renderIps(info.local_ips, info.port);
+        if (info.auth_required && !apiToken) {
+          document.getElementById("tokenModal").classList.remove("hidden");
           return;
         }
-        tbody.innerHTML = data.runs.map(run => `
-          <tr>
-            <td>${run.id}</td>
-            <td>${(run.started_at || "").replace("T", " ").slice(0, 19)}</td>
-            <td>${run.mode === "dry_run" ? "模拟" : "同步"}</td>
-            <td>${run.status}</td>
-            <td>${run.files_downloaded} (${fmtBytes(run.bytes_downloaded)})</td>
-            <td>${run.files_skipped}</td>
-            <td>${run.files_deleted} (${fmtBytes(run.bytes_freed)})</td>
-            <td class="muted">${run.error_message || "-"}</td>
-          </tr>
-        `).join("");
       } catch (_) {}
-    }
-
-    let lastState = "idle";
-
-    async function pollStatus() {
-      try {
-        const r = await fetch("/api/status");
-        const data = await r.json();
-        document.getElementById("reconnectBanner").classList.remove("show");
-        const conn = document.getElementById("connBadge");
-        conn.textContent = "服务在线";
-        conn.className = "badge ok";
-
-        const st = data.storage;
-        const sBadge = document.getElementById("storageBadge");
-        sBadge.textContent = st.ready ? "已就绪" : "未就绪";
-        sBadge.className = "badge " + (st.ready ? "ok" : "err");
-        document.getElementById("storageMsg").textContent = st.message;
-
-        const w = data.wifi;
-        document.getElementById("wifiInfo").textContent =
-          `网卡 ${w.interface} | 当前: ${w.current_ssid || "未知/系统隐藏"} | 相机热点: ${w.camera_wifi_ssid || "未配置"} | 家庭网络: ${w.home_wifi_ssid || "自动检测"}`;
-
-        const job = data.status;
-        const running = job.state === "running";
-        const jBadge = document.getElementById("syncStateBadge");
-        const stateLabels = { idle: "空闲", running: "同步中", completed: "已完成", cancelled: "已取消", failed: "失败" };
-        jBadge.textContent = stateLabels[job.state] || job.state;
-        jBadge.className = "badge " + (running ? "run" : job.state === "completed" ? "ok" : job.state === "failed" ? "err" : "");
-
-        document.getElementById("btnStartSync").disabled = running;
-        document.getElementById("btnDryRun").disabled = running;
-        document.getElementById("btnCancel").disabled = !running;
-
-        document.getElementById("stTotal").textContent = job.files_total;
-        document.getElementById("stDown").textContent = `${job.files_downloaded} (${fmtBytes(job.bytes_downloaded)})`;
-        document.getElementById("stSkip").textContent = job.files_skipped;
-        document.getElementById("stDel").textContent = `${job.files_deleted} (${fmtBytes(job.bytes_freed)})`;
-        document.getElementById("stKeep").textContent = job.files_kept_recent;
-        document.getElementById("stSpeed").textContent = job.speed_bps > 0 ? fmtBytes(job.speed_bps) + "/s" : "-";
-
-        let pct = 0;
-        if (job.files_total > 0) {
-          pct = Math.min(100, Math.round((job.files_processed / job.files_total) * 100));
-        } else if (job.state === "completed") {
-          pct = 100;
-        }
-        document.getElementById("progressBar").style.width = pct + "%";
-
-        if (running) {
-          document.getElementById("currentFileText").textContent = job.current_file
-            ? `正在处理：${job.current_file} (${fmtBytes(job.current_file_done)} / ${fmtBytes(job.current_file_total)})`
-            : `当前阶段：${job.phase}`;
-        } else if (job.error_message) {
-          document.getElementById("currentFileText").textContent = "上次异常：" + job.error_message;
-        } else if (job.finished_at) {
-          document.getElementById("currentFileText").textContent = `上次完成时间：${job.finished_at}`;
-        }
-
-        const logBox = document.getElementById("logBox");
-        if (data.logs && data.logs.length > 0) {
-          logBox.textContent = data.logs.join("\n");
-          logBox.scrollTop = logBox.scrollHeight;
-        }
-
-        if (lastState === "running" && !running) {
-          loadHistory();
-        }
-        lastState = job.state;
-      } catch (e) {
-        const conn = document.getElementById("connBadge");
-        conn.textContent = "重连中...";
-        conn.className = "badge warn";
-        document.getElementById("reconnectBanner").classList.add("show");
-      }
-    }
-
-    loadConfig();
-    loadHistory();
-    pollStatus();
-    setInterval(pollStatus, 2000);
+      startApp();
+    })();
   </script>
 </body>
 </html>

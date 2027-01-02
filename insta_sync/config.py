@@ -37,6 +37,7 @@ class SyncConfig:
     disk_volume_uuid: str = ""  # Auto-detected via diskutil info on macOS for wake-on-demand
     disk_auto_sleep: bool = True  # Auto-unmount after idle timeout so old HDD spins down
     disk_idle_sleep_minutes: int = 5
+    sleep_after_sync: bool = False  # Immediately unmount HDD once a sync job completes
 
     # Sync & retention policy
     backup_lrv: bool = True

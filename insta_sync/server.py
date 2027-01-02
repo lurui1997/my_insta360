@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import mimetypes
 import os
+import socket
 from dataclasses import asdict
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,13 +14,13 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
+from . import __version__
 from .config import ConfigStore
 from .drive_power import DrivePowerManager
 from .storage import (
     StateStore,
     StorageError,
     build_destination_path,
-    check_storage_health,
     extract_capture_date,
     initialize_mount_anchor,
     is_lrv_uri,
@@ -34,10 +34,34 @@ log = logging.getLogger("insta_sync.server")
 WEB_DIR = Path(__file__).parent / "web"
 
 
+def get_local_ips() -> list[str]:
+    """Best-effort discovery of non-loopback IPv4 addresses for mobile pairing."""
+    ips: list[str] = []
+    try:
+        hostname = socket.gethostname()
+        for info in socket.getaddrinfo(hostname, None, socket.AF_INET):
+            addr = info[4][0]
+            if addr and not addr.startswith("127.") and addr not in ips:
+                ips.append(addr)
+    except OSError:
+        pass
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.255.255.255", 1))
+            addr = s.getsockname()[0]
+            if addr and not addr.startswith("127.") and addr not in ips:
+                ips.insert(0, addr)
+    except OSError:
+        pass
+    return ips or ["127.0.0.1"]
+
+
 def _safe_resolve_under(base_dir: Path, rel_path: str) -> Path:
     """Resolve a user-supplied relative path strictly inside base_dir."""
     base = base_dir.resolve()
     cleaned = rel_path.lstrip("/").strip()
+    if ".." in Path(cleaned).parts:
+        raise PermissionError("非法路径访问")
     target = (base / cleaned).resolve() if cleaned else base
     if target != base and base not in target.parents:
         raise PermissionError("非法路径访问")
@@ -60,6 +84,15 @@ class SyncWebApp:
         self.engine = engine or SyncEngine(config_store, drive_power=self.drive_power)
         self.drive_power.start_watchdog()
 
+    def get_system_info(self) -> dict[str, Any]:
+        cfg = self.config_store.load()
+        return {
+            "version": __version__,
+            "auth_required": bool(cfg.api_token),
+            "port": cfg.server_port,
+            "local_ips": get_local_ips(),
+        }
+
     def get_dashboard_state(self, *, probe_storage: bool = False) -> dict[str, Any]:
         cfg = self.config_store.load()
         drive_info = self.drive_power.get_status(probe=probe_storage)
@@ -70,15 +103,19 @@ class SyncWebApp:
             "status": engine_state["status"],
             "logs": engine_state["logs"],
             "storage": drive_info["storage"],
-            "drive_power": {
-                k: v for k, v in drive_info.items() if k != "storage"
-            },
+            "drive_power": {k: v for k, v in drive_info.items() if k != "storage"},
             "wifi": {
                 "interface": iface,
                 "current_ssid": current_ssid,
                 "auto_switch_wifi": cfg.auto_switch_wifi,
                 "camera_wifi_ssid": cfg.camera_wifi_ssid,
                 "home_wifi_ssid": cfg.home_wifi_ssid,
+            },
+            "server": {
+                "version": __version__,
+                "port": cfg.server_port,
+                "local_ips": get_local_ips(),
+                "auth_required": bool(cfg.api_token),
             },
         }
 
@@ -89,9 +126,57 @@ class SyncWebApp:
             return {"runs": [], "files": []}
         store = StateStore(db_path)
         return {
-            "runs": store.list_runs(limit=30),
-            "files": store.list_files(limit=200),
+            "runs": store.list_runs(limit=50),
+            "files": store.list_files(limit=300),
         }
+
+    def get_backed_up_uris(self) -> dict[str, Any]:
+        """Reads internal SSD SQLite ONLY — never touches or wakes the external HDD."""
+        cfg = self.config_store.load()
+        db_path = cfg.effective_db_path()
+        if not db_path.exists():
+            return {"uris": [], "count": 0, "files": []}
+        store = StateStore(db_path)
+        rows = store.list_files(limit=5000)
+        files = [
+            {
+                "uri": r["uri"],
+                "filename": r["filename"],
+                "size_bytes": r["size_bytes"],
+                "capture_date": r["capture_date"],
+                "is_lrv": bool(r["is_lrv"]),
+                "deleted_from_camera_at": r["deleted_from_camera_at"],
+            }
+            for r in rows
+        ]
+        return {
+            "uris": [f["uri"] for f in files],
+            "count": len(files),
+            "files": files,
+        }
+
+    def get_upload_status(self, filename: str) -> dict[str, Any]:
+        clean_name = Path(filename).name
+        if not clean_name or clean_name in (".", ".."):
+            raise ValueError("无效文件名")
+        cfg = self.config_store.load()
+        target_root = Path(cfg.target_dir).expanduser()
+        cap_date = extract_capture_date(clean_name)
+        dest_path = build_destination_path(target_root, clean_name, cap_date)
+        part_path = dest_path.with_name(dest_path.name + ".part")
+
+        with self.drive_power.active_session():
+            exists_final = dest_path.is_file()
+            final_size = dest_path.stat().st_size if exists_final else 0
+            part_size = part_path.stat().st_size if part_path.is_file() else 0
+            rel_path = dest_path.resolve().relative_to(target_root.resolve()).as_posix()
+            return {
+                "filename": clean_name,
+                "exists_final": exists_final,
+                "final_size": final_size,
+                "part_size": part_size,
+                "path": rel_path,
+            }
 
     def list_drive_entries(self, rel_path: str = "") -> dict[str, Any]:
         cfg = self.config_store.load()
@@ -102,7 +187,7 @@ class SyncWebApp:
                 raise FileNotFoundError(f"目录不存在: {rel_path or '/'}")
 
             entries: list[dict[str, Any]] = []
-            for item in sorted(folder.iterdir(), key=lambda p: (not p.is_dir(), p.name), reverse=False):
+            for item in sorted(folder.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower())):
                 if item.name.startswith("."):
                     continue
                 stat = item.stat()
@@ -160,12 +245,22 @@ class SyncWebApp:
 
         with self.drive_power.active_session():
             dest_path.parent.mkdir(parents=True, exist_ok=True)
-            mode = "wb" if offset == 0 else ("r+b" if part_path.exists() else "wb")
+            if offset > 0:
+                if not part_path.exists():
+                    raise ValueError("断点续传分片文件不存在，请从 offset=0 重新上传")
+                current_part_size = part_path.stat().st_size
+                if current_part_size < offset:
+                    raise ValueError(
+                        f"断点偏移超出已有分片大小: offset={offset} > part_size={current_part_size}"
+                    )
+                mode = "r+b"
+            else:
+                mode = "wb"
+
             with part_path.open(mode) as f:
                 if mode == "r+b":
                     f.seek(offset)
-                elif offset > 0:
-                    raise ValueError(f"断点续传分片文件不存在，请从 offset=0 重新上传")
+                    f.truncate(offset)
                 f.write(chunk_data)
                 f.flush()
                 os.fsync(f.fileno())
@@ -187,7 +282,8 @@ class SyncWebApp:
 
             actual_sha256 = compute_sha256(part_path)
             if expected_sha256 and actual_sha256.lower() != expected_sha256.lower():
-                raise ValueError("SHA-256 校验失败，文件可能已损坏")
+                part_path.unlink(missing_ok=True)
+                raise ValueError("SHA-256 校验失败，已清理损坏分片，请重新上传")
 
             os.replace(part_path, dest_path)
 
@@ -203,12 +299,14 @@ class SyncWebApp:
                 is_lrv=is_lrv_uri(clean_name),
             )
             rel_saved = dest_path.resolve().relative_to(target_root.resolve()).as_posix()
+            drive_snap = self.drive_power.get_status(probe=False)
             return {
                 "ok": True,
                 "completed": True,
                 "path": rel_saved,
                 "size_bytes": actual_size,
                 "sha256": actual_sha256,
+                "drive_power": {k: v for k, v in drive_snap.items() if k != "storage"},
             }
 
 
@@ -217,7 +315,7 @@ def make_handler(app: SyncWebApp) -> type[BaseHTTPRequestHandler]:
         def log_message(self, fmt: str, *args: Any) -> None:
             log.debug("%s - %s", self.address_string(), fmt % args)
 
-        def _check_auth(self) -> bool:
+        def _check_auth(self, *, allow_query_token: bool = False, qs: dict[str, list[str]] | None = None) -> bool:
             cfg = app.config_store.load()
             if not cfg.api_token:
                 return True
@@ -226,6 +324,8 @@ def make_handler(app: SyncWebApp) -> type[BaseHTTPRequestHandler]:
                 auth = self.headers.get("Authorization", "")
                 if auth.startswith("Bearer "):
                     token = auth[7:].strip()
+            if not token and allow_query_token and qs is not None:
+                token = qs.get("token", [""])[0]
             if token != cfg.api_token:
                 self._send_json({"error": "未授权访问（API Token 无效）"}, status=HTTPStatus.UNAUTHORIZED)
                 return False
@@ -269,11 +369,24 @@ def make_handler(app: SyncWebApp) -> type[BaseHTTPRequestHandler]:
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(body)
                 return
 
-            if not self._check_auth():
+            if path == "/favicon.ico":
+                self.send_response(HTTPStatus.NO_CONTENT)
+                self.end_headers()
+                return
+
+            if path == "/api/system/info":
+                info = app.get_system_info()
+                info["port"] = self.server.server_address[1]
+                self._send_json(info)
+                return
+
+            allow_q = path == "/api/drive/download"
+            if not self._check_auth(allow_query_token=allow_q, qs=qs):
                 return
 
             if path == "/api/status":
@@ -290,9 +403,21 @@ def make_handler(app: SyncWebApp) -> type[BaseHTTPRequestHandler]:
                 self._send_json(app.get_history())
                 return
 
+            if path == "/api/backed-up-uris":
+                self._send_json(app.get_backed_up_uris())
+                return
+
             if path == "/api/drive/status":
                 probe = qs.get("probe", ["0"])[0] in ("1", "true", "yes")
                 self._send_json(app.drive_power.get_status(probe=probe))
+                return
+
+            if path == "/api/drive/upload-status":
+                filename = unquote(qs.get("filename", [""])[0])
+                try:
+                    self._send_json(app.get_upload_status(filename))
+                except (StorageError, ValueError, PermissionError) as exc:
+                    self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
                 return
 
             if path == "/api/drive/files":
@@ -322,33 +447,42 @@ def make_handler(app: SyncWebApp) -> type[BaseHTTPRequestHandler]:
                     total = file_path.stat().st_size
                     ctype = mimetypes.guess_type(file_path.name)[0] or "application/octet-stream"
                     rng = self.headers.get("Range")
-                    start, end = 0, total - 1
+                    start, end = 0, max(0, total - 1)
                     status = HTTPStatus.OK
-                    if rng and rng.startswith("bytes="):
+                    if rng and rng.startswith("bytes=") and total > 0:
                         spec = rng[6:].split("-", 1)
                         start = int(spec[0]) if spec[0] else 0
                         end = int(spec[1]) if len(spec) > 1 and spec[1] else total - 1
                         end = min(end, total - 1)
+                        if start > end or start >= total:
+                            self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                            self.send_header("Content-Range", f"bytes */{total}")
+                            self.end_headers()
+                            return
                         status = HTTPStatus.PARTIAL_CONTENT
-                    length = max(0, end - start + 1)
+                    length = 0 if total == 0 else max(0, end - start + 1)
                     self.send_response(status)
                     self.send_header("Content-Type", ctype)
                     self.send_header("Accept-Ranges", "bytes")
+                    self.send_header("Access-Control-Allow-Origin", "*")
                     self.send_header("Content-Length", str(length))
                     if status == HTTPStatus.PARTIAL_CONTENT:
                         self.send_header("Content-Range", f"bytes {start}-{end}/{total}")
                     self.end_headers()
-                    with file_path.open("rb") as f:
-                        f.seek(start)
-                        remaining = length
-                        while remaining > 0:
-                            chunk = f.read(min(1024 * 1024, remaining))
-                            if not chunk:
-                                break
-                            self.wfile.write(chunk)
-                            remaining -= len(chunk)
+                    if length > 0:
+                        with file_path.open("rb") as f:
+                            f.seek(start)
+                            remaining = length
+                            while remaining > 0:
+                                chunk = f.read(min(1024 * 1024, remaining))
+                                if not chunk:
+                                    break
+                                self.wfile.write(chunk)
+                                remaining -= len(chunk)
             except (StorageError, PermissionError) as exc:
                 self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+            except BrokenPipeError:
+                pass
 
         def do_DELETE(self) -> None:
             if not self._check_auth():
@@ -420,7 +554,14 @@ def make_handler(app: SyncWebApp) -> type[BaseHTTPRequestHandler]:
                     cfg = app.config_store.load()
                     anchor = initialize_mount_anchor(cfg)
                     health = app.drive_power.wake()
-                    self._send_json({"ok": True, "anchor": str(anchor), "storage": asdict(health)})
+                    self._send_json(
+                        {
+                            "ok": True,
+                            "anchor": str(anchor),
+                            "storage": asdict(health),
+                            "drive": app.drive_power.get_status(probe=False),
+                        }
+                    )
                 except StorageError as exc:
                     self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
                 except Exception as exc:
@@ -483,7 +624,8 @@ def run_server(config_store: ConfigStore, host: str | None = None, port: int | N
     log.info("Insta360 GO Ultra Sync Server listening on http://%s:%d", bind_host, bind_port)
     print(f"Insta360 GO Ultra Sync Server 已启动：http://127.0.0.1:{bind_port}")
     if bind_host == "0.0.0.0":
-        print(f"局域网/Tailscale 设备可访问：http://<Mac-mini-IP>:{bind_port}")
+        for ip in get_local_ips():
+            print(f"局域网/Tailscale 设备可访问：http://{ip}:{bind_port}")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

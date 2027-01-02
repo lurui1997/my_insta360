@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "my-insta360"
+version = "0.1.0"
+description = "Insta360 GO Ultra Wi-Fi backup & 7-day retention cleanup Web console for Mac mini"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+insta-sync = "insta_sync.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["insta_sync*"]
+
+[tool.setuptools.package-data]
+insta_sync = ["web/*.html"]
